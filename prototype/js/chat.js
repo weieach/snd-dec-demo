@@ -1,6 +1,12 @@
 /* ==========================================================
-   EEO AI Chat · 厂务经理 · SEMI Flow #1 演示原型
-   Beats: 0 晨报推送 · 1 领导汇报要点 · 2 能评电量报表 · 3 隐患整改复查 · 4 晚报汇总
+   AI 助手（悬浮对话面板）· 场景随顶栏 SEMI / AIDC 切换
+   SEMI（本文件）：厂务经理 · Flow #1
+   AIDC（js/chat-aidc.js）：新建驾驶舱 · 扩容仿真 · 液冷异常 · UPS 预警
+   Runs on top of Agent Studio (js/agent-studio.js): shares its theme and
+   toasts via window.AgentStudio, and reports actions back through the
+   `eeo:event` window event so they appear in the Studio feed and outputs.
+   SEMI beats: 0 晨报推送 · 1 领导汇报要点 · 2 能评电量报表 · 3 隐患整改复查 · 4 晚报汇总
+   Each scenario owns its own state + thread; switching stashes the other.
    界面与数据为演示示意，非实际运行数据
    ========================================================== */
 (() => {
@@ -55,7 +61,11 @@
     clock: '08:20',
   });
   let S = fresh();
-  let runId = 0; // invalidates async work on reset
+  let runId = 0; // invalidates async work on reset / scenario switch
+  let SCN = 'semi';            // active scenario, follows Agent Studio's SEMI / AIDC toggle
+  const SCENARIOS = {};        // id -> scenario module (greet, chips, route, beats, actions…)
+  const stash = {};            // id -> { S, nodes } for the scenario not on screen
+  const SC = () => SCENARIOS[SCN];
 
   // ---------- DOM ----------
   const $ = (id) => document.getElementById(id);
@@ -72,19 +82,15 @@
   // ---------- Clock ----------
   function setClock(t) {
     S.clock = t;
-    $('demoClock').textContent = `12/08 ${t}`;
-    $('hostTime').textContent = `2026-12-08 ${t} 周二`;
+    $('demoClock').textContent = `12/09 ${t}`;
   }
 
   // ---------- Toast ----------
-  let toastTimer;
   function toast(text, icon = 'ph-check-circle') {
-    const t = $('toast');
-    t.innerHTML = `<i class="ph-fill ${icon}"></i>${esc(text)}`;
-    t.hidden = false; t.classList.remove('out');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.classList.add('out'); setTimeout(() => (t.hidden = true), 280); }, 2400);
+    window.AgentStudio?.toast(esc(text), 'green', icon.replace(/^ph-/, ''));
   }
+  // Tell Agent Studio what happened so it lands in the activity feed / outputs
+  const emit = (type, detail = {}) => window.dispatchEvent(new CustomEvent('eeo:event', { detail: { type, time: S.clock, ...detail } }));
 
   // ---------- Panel open / close ----------
   function openChat() {
@@ -130,6 +136,7 @@
   function addUser(text) {
     const m = html(`<div class="msg msg-user"><div class="bubble-user">${esc(text)}</div></div>`);
     thread.appendChild(m); scrollTo(m);
+    return m;
   }
   function aiMsg(meta = 'EEO AI Chat', tag = '') {
     const m = html(`<div class="msg msg-ai">
@@ -206,7 +213,8 @@
 
   // ---------- Todo strip ----------
   function renderTodos(flashId) {
-    todoStrip.hidden = !S.beats[0];
+    todoStrip.hidden = SCN !== 'semi' || !S.beats[0];
+    if (todoStrip.hidden) return;
     todoItems.innerHTML = S.todos.map((t) => `
       <button class="todo-item ${t.done ? 'is-done' : ''} ${t.id === flashId ? 'flash' : ''}" data-action="todo" data-beat="${t.beat}">
         <i class="${t.done ? 'ph-fill ph-check-circle' : 'ph ph-circle-dashed'}" style="color:var(${t.done ? '--green' : '--orange'})"></i>
@@ -225,7 +233,7 @@
   }
 
   // ---------- Chips ----------
-  function renderChips() {
+  function semiChips() {
     const c = [];
     if (!S.beats[0]) c.push(['查看今日晨报', 'ph-sun-horizon', 'ask0']);
     else {
@@ -236,8 +244,21 @@
       c.push(['今天还有哪些待办？', 'ph-list-checks', 'askTodos']);
       if (S.beats[1] && S.beats[2] && S.beats[3]) c.push(['重新查看晨报', 'ph-sun-horizon', 'ask0']);
     }
+    return c;
+  }
+  function renderChips() {
+    const c = SC().chips();
     chipsEl.innerHTML = c.map((x, i) => `<button class="chip ${i === 0 ? 'next' : ''}" data-action="${x[2]}"><i class="ph ${x[1]}"></i>${x[0]}</button>`).join('');
-    document.querySelectorAll('.pbeat').forEach((b) => b.classList.toggle('is-done', S.beats[+b.dataset.beat]));
+    document.querySelectorAll('.pbeat').forEach((b) => b.classList.toggle('is-done', !!S.beats[+b.dataset.beat]));
+  }
+  // Presenter beats + header copy come from the active scenario
+  function renderChrome() {
+    const sc = SC();
+    $('pbeats').innerHTML = sc.beats.map((b, i) => `<button class="pbeat" data-beat="${i}"><b>${b[0]}</b>${b[1]}</button>`).join('');
+    $('presenterKicker').textContent = sc.kicker;
+    $('chatAgent').textContent = sc.agentLine;
+    input.placeholder = sc.placeholder;
+    renderChips(); renderTodos();
   }
 
   // ---------- Composer ----------
@@ -262,7 +283,8 @@
     addUser(text);
     route(text);
   }
-  function route(text) {
+  function route(text) { return SC().route(text); }
+  function semiRoute(text) {
     if (/报表|用电|电量|能评/.test(text)) {
       const hasPeriod = /\d+\s*月|上月|本月|上个月|周期/.test(text);
       return hasPeriod ? beatReport() : clarifyReport();
@@ -281,14 +303,16 @@
   function pushMorning() {
     setClock('08:20');
     push('经理助理 · 08:20', '今日厂务运行日报已生成：整体正常，今日待办 2 项已排程。', () => run((id) => renderMorning(id, true)));
+    emit('morning-brief');
   }
-  function greet() {
+  function greet() { SC().greet(); }
+  function semiGreet() {
     const body = aiMsg('EEO AI Chat');
     append(body, `<div class="ai-text">你好，我是 EEO AI 助手。可以用一句话查询厂务数据、生成报表、跟踪隐患整改。<br>今天 08:20 的厂务运行日报即将由<b>经理助理</b>推送。</div>`);
   }
   async function renderMorning(id, proactive) {
     S.beats[0] = true;
-    const body = aiMsg(proactive ? '经理助理 · 12/08 08:20' : '经理助理', { text: proactive ? '主动推送' : '厂务运行日报' });
+    const body = aiMsg(proactive ? '经理助理 · 12/09 08:20' : '经理助理', { text: proactive ? '主动推送' : '厂务运行日报' });
     await typing(body, 650, id);
     await stream(body, '早上好！过去 12 小时厂务运行日报已生成：**四科室整体正常**，无告警、无新增工单；今日 **2 项重点待办**已为你排程。', id);
     append(body, `
@@ -297,7 +321,7 @@
           <div>
             <div class="card-kicker"><i class="ph-fill ph-sun-horizon"></i>经理助理 · 厂务运行日报</div>
             <div class="card-title">过去 12 小时 20:00–08:00</div>
-            <div class="card-sub">12/08 08:20 自动推送 · 汇总水、电、气化、机械四科室与 EHS 信息</div>
+            <div class="card-sub">12/09 08:20 自动推送 · 汇总水、电、气化、机械四科室与 EHS 信息</div>
           </div>
           <span class="pill green"><span class="dot dot-green"></span>整体正常 · 待办 2 项</span>
         </div>
@@ -408,6 +432,7 @@
             <span class="card-note">指标为演示示意</span>
           </div>
         </div>`);
+      emit('brief-ready');
     });
   }
 
@@ -539,6 +564,8 @@
       receipt(body, `已发送至 <b>${esc(S.report.to)}</b>（邮件附 Excel）· 10:42 · <b>待办 1 已更新为完成</b>`);
       completeTodo('t1');
       toast('能评报表已发送 · 待办 1 已完成');
+      const tot = DATA.energy.reduce((a, r) => a + r.nov, 0), prev = DATA.energy.reduce((a, r) => a + r.oct, 0);
+      emit('report-sent', { to: S.report.to, rows: DATA.energy, total: fmt(tot), delta: `${pct(tot, prev) >= 0 ? '+' : ''}${pct(tot, prev).toFixed(1)}%` });
     });
   }
 
@@ -674,6 +701,7 @@
       receipt(body, '<b>检查完成，待办 2 已更新</b>；未关闭隐患继续跟踪，不自动销项');
       completeTodo('t2');
       toast('隐患复查完成 · 待办 2 已完成');
+      emit('hazard-notified');
     });
   }
 
@@ -683,12 +711,13 @@
   function pushEvening() {
     setClock('17:20');
     push('经理助理 · 17:20', '今日晚报汇总已生成，明日计划已预排。', () => run((id) => renderEvening(id, true)));
+    emit('evening-brief');
   }
   async function renderEvening(id, proactive) {
     if (!S.beats[0]) { S.beats[0] = true; renderTodos(); }
     S.beats[4] = true;
     const done = S.todos.filter((t) => t.done).length;
-    const body = aiMsg(proactive ? '经理助理 · 12/08 17:20' : '经理助理', { text: proactive ? '主动推送' : '晚报汇总' });
+    const body = aiMsg(proactive ? '经理助理 · 12/09 17:20' : '经理助理', { text: proactive ? '主动推送' : '晚报汇总' });
     await typing(body, 650, id);
     await stream(body, `今日晚报汇总：厂务运行平稳，**${done}/${S.todos.length}** 项重点待办已完成；${S.hazardNotified ? '2 项隐患仍在跟踪。' : '仍有事项待处理，已顺延至明日计划。'}`, id);
     const t1 = S.todos[0], t2 = S.todos[1];
@@ -698,7 +727,7 @@
         <div class="card-head">
           <div>
             <div class="card-kicker"><i class="ph-fill ph-moon-stars"></i>经理助理 · 晚报汇总</div>
-            <div class="card-title">12/08 厂务运行日终汇总</div>
+            <div class="card-title">12/09 厂务运行日终汇总</div>
             <div class="card-sub">17:20 推送 · 明日计划已预排</div>
           </div>
           <span class="pill ${done === 2 ? 'green' : 'orange'}">${done === 2 ? '待办全部完成' : `待办 ${done}/2`}</span>
@@ -906,7 +935,7 @@
       run(async (id) => {
         const body = aiMsg('EEO AI Chat');
         await typing(body, 500, id);
-        receipt(body, '2026-12 为本月至今（截至 12/08），能评口径要求<b>完整自然月</b>，当前数据不足以生成正式报表；不会补造缺失数据。已保留 <b>2026-11</b> 条件。', 'warn');
+        receipt(body, '2026-12 为本月至今（截至 12/09），能评口径要求<b>完整自然月</b>，当前数据不足以生成正式报表；不会补造缺失数据。已保留 <b>2026-11</b> 条件。', 'warn');
       });
       return;
     }
@@ -924,18 +953,54 @@
   }
 
   // ---------- Reset ----------
+  function clearPush() {
+    S.pendingPush = null;
+    $('fabPeek').hidden = true; $('fabBadge').hidden = true;
+  }
+  function freshFor(sc) { return { ...sc.fresh(), open: S.open, wide: S.wide }; }
   function reset() {
     runId++;
-    S = fresh();
+    S = freshFor(SC());
     thread.innerHTML = '';
     closePopover();
     setBusy(false);
-    setClock('08:20');
-    renderTodos(); renderChips();
-    $('fabPeek').hidden = true; $('fabBadge').hidden = true;
+    setClock(S.clock);
+    renderChrome();
+    clearPush();
     input.value = '';
     toast('演示已重置', 'ph-arrow-counter-clockwise');
-    setTimeout(pushMorning, 900);
+    SC().boot(900);
+  }
+
+  // ---------- Scenario switch (Agent Studio header SEMI / AIDC) ----------
+  // Aborts any in-flight run, parks this scenario's thread + state, restores (or boots) the other.
+  function switchScenario(next) {
+    if (next === SCN || !SCENARIOS[next]) return;
+    runId++;
+    closePopover();
+    thread.querySelectorAll('.typing').forEach((n) => n.remove());
+    thread.querySelectorAll('.is-streaming').forEach((n) => n.classList.remove('is-streaming'));
+    // Human-in-the-loop cards whose run was just aborted can no longer continue
+    thread.querySelectorAll('[data-await]:not(.is-done)').forEach((c) => {
+      c.classList.add('is-done', 'is-stale');
+      c.querySelectorAll('button, input').forEach((b) => (b.disabled = true));
+    });
+    const panel = { open: S.open, wide: S.wide };
+    stash[SCN] = { S: { ...S, busy: false, pendingPush: null }, nodes: [...thread.childNodes] };
+    SCN = next;
+    const saved = stash[next];
+    S = saved ? { ...saved.S, ...panel } : { ...SCENARIOS[next].fresh(), ...panel };
+    thread.replaceChildren(...(saved ? saved.nodes : []));
+    setBusy(false);
+    clearPush();
+    setClock(S.clock);
+    input.value = '';
+    renderChrome();
+    thread.scrollTop = thread.scrollHeight;
+    if (!thread.children.length) { // first visit, or left before anything happened: start it again
+      if (S.open) greet();
+      SC().boot(1000);
+    }
   }
 
   // ---------- Events ----------
@@ -963,7 +1028,7 @@
     'period-insufficient': () => pick('period-insufficient'),
     'edit-chip': (b) => openPopover(b),
     pick: (b) => pick(b.dataset.pick),
-    'confirm-plan': (b) => { b.classList.add('is-done'); b.innerHTML = '<i class="ph-bold ph-check"></i>已确认'; toast('明日计划已确认 · 经理助理夜间值守中', 'ph-moon-stars'); },
+    'confirm-plan': (b) => { b.classList.add('is-done'); b.innerHTML = '<i class="ph-bold ph-check"></i>已确认'; toast('明日计划已确认 · 经理助理夜间值守中', 'ph-moon-stars'); emit('plan-confirmed'); },
     'adjust-plan': () => run(async (id) => {
       const body = aiMsg('经理助理');
       await typing(body, 450, id);
@@ -972,7 +1037,8 @@
     expand: () => { S.wide = !S.wide; chat.classList.toggle('is-wide', S.wide); },
     reset: () => reset(),
     close: () => closeChat(),
-    theme: () => toggleTheme(),
+    studio: () => { closeChat(); window.AgentStudio?.openWorker(SC().studio, SCN); },
+    'presenter-hide': () => $('presenter').classList.add('is-hidden'),
     attach: () => toast('演示环境：附件上传已模拟', 'ph-paperclip'),
     voice: () => toast('演示环境：语音输入已模拟', 'ph-microphone'),
     'peek-close': () => { $('fabPeek').hidden = true; },
@@ -980,7 +1046,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-action]');
     if (popEl && !e.target.closest('.popover') && !e.target.closest('[data-action="edit-chip"]')) closePopover();
-    if (b) { e.stopPropagation(); ACTIONS[b.dataset.action]?.(b); return; }
+    if (b) { e.stopPropagation(); (SC().actions?.[b.dataset.action] || ACTIONS[b.dataset.action])?.(b); return; }
     if (e.target.closest('#fabPeek')) openChat();
   });
   fab.addEventListener('click', () => (S.open ? closeChat() : openChat()));
@@ -988,32 +1054,52 @@
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   thread.addEventListener('scroll', closePopover);
 
-  // Presenter beats
-  document.querySelectorAll('.pbeat').forEach((b) => b.addEventListener('click', () => {
-    const n = +b.dataset.beat;
+  // Presenter beats (rendered per scenario)
+  $('pbeats').addEventListener('click', (e) => {
+    const b = e.target.closest('.pbeat');
+    if (b) SC().beat(+b.dataset.beat);
+  });
+  function semiBeat(n) {
     if (n === 0) { if (S.beats[0]) { openChat(); ask('查看今日厂务运行晨报'); } else { pushMorning(); } return; }
     if (n === 4) { pushEvening(); return; }
-    if (S.pendingPush) { S.pendingPush = null; $('fabPeek').hidden = true; $('fabBadge').hidden = true; }
+    if (S.pendingPush) clearPush();
     if (!S.beats[0]) { S.beats[0] = true; renderTodos(); }
     ask(PROMPTS[n]);
-  }));
-
-  function toggleTheme() {
-    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = t;
-    try { localStorage.setItem('powerGptTheme', t); } catch (_) {}
   }
+
   document.addEventListener('keydown', (e) => {
-    if (e.target.matches('textarea, input')) return;
+    if (e.target.matches?.('textarea, input')) return;
     if (e.key === 'h' || e.key === 'H') $('presenter').classList.toggle('is-hidden');
-    if (e.key === 'm' || e.key === 'M') toggleTheme();
-    if (e.key === 'Escape') { closePopover(); closeChat(); }
+    // M (theme) is handled by Agent Studio
+    if (e.key === 'Escape') { closePopover(); if (!window.AgentStudio?.hasOverlay()) closeChat(); }
   });
 
+  // ---------- Scenarios ----------
+  SCENARIOS.semi = {
+    kicker: 'AI 助手演示 · SEMI',
+    agentLine: '经理助理在线',
+    placeholder: '描述你想查询或处理的厂务事项…（引导点选优先，也可自由输入）',
+    studio: 'sw6',
+    beats: [['08:20', '晨报'], ['09:30', '汇报'], ['10:30', '报表'], ['11:30', '隐患'], ['17:20', '晚报']],
+    fresh, greet: semiGreet, chips: semiChips, route: semiRoute, beat: semiBeat,
+    boot: (ms) => setTimeout(() => { if (SCN === 'semi' && !S.beats[0] && !S.pendingPush) pushMorning(); }, ms),
+  };
+  // Other scenarios register a factory on window.EEOChatScenarios (loaded before this file)
+  const core = {
+    get S() { return S; },
+    get runId() { return runId; },
+    $, esc, fmt, sleep, html, guard, setClock, toast, emit, openChat, push, clearPush, scrollTo,
+    addUser, aiMsg, append, typing, stream, steps, receipt, run, kpi, ask, renderChips,
+    lastUser: () => [...thread.querySelectorAll('.msg-user')].pop(),
+  };
+  Object.entries(window.EEOChatScenarios || {}).forEach(([id, make]) => { SCENARIOS[id] = make(core); });
+
   // ---------- Boot ----------
-  // Dark by default (per brief); a saved choice from this prototype wins
-  try { const saved = localStorage.getItem('powerGptTheme'); if (saved) document.documentElement.dataset.theme = saved; } catch (_) {}
-  setClock('08:20');
-  renderTodos(); renderChips();
-  setTimeout(pushMorning, 1200);
+  window.EEOChat = { open: openChat, close: closeChat, scenario: () => SCN };
+  window.addEventListener('as:scn', (e) => switchScenario(e.detail?.scn));
+  const initial = window.AgentStudio?.scn?.();
+  if (initial && SCENARIOS[initial]) { SCN = initial; S = SC().fresh(); }
+  setClock(S.clock);
+  renderChrome();
+  SC().boot(1200);
 })();
