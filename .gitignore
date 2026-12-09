@@ -1,5 +1,8 @@
-# Reference material (not part of the demo source)
-/ref*/
+# Reference material (PRD, design system, reference demos, findings, kickoff deck)
+/ref/
+
+# Snapshot archives
+*.zip
 
 # macOS
 .DS_Store
