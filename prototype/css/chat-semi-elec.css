@@ -1,0 +1,77 @@
+/* ==========================================================
+   AI 助手 · SEMI · 电课经理 场景附加样式（js/chat-semi-elec.js）
+   Builds on css/chat.css + css/chat-aidc.css (starters, aflow, anote);
+   scoped under .eeo.
+   ========================================================== */
+
+/* Tones missing from the shared sets */
+.eeo .msg-meta .tag.orange { background: var(--orange-soft); color: var(--orange); }
+.eeo .pill.purple { background: var(--purple-soft); color: var(--accent-purple); }
+
+/* Config draft (Identity / Scope / Trigger / Skills / Permissions / Reporting) */
+.eeo .cfg { display: grid; gap: 1px; border-radius: 11px; overflow: hidden; border: 1px solid var(--line); background: var(--line); }
+.eeo .cfg-row { display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: start; padding: 9px 11px; background: var(--card-solid); }
+.eeo .cfg-row.flash { animation: eeo-todoFlash 1.2s var(--ease-out); }
+.eeo .cfg-k { display: flex; align-items: center; gap: 5px; font-size: 0.68rem; font-weight: 900; color: var(--text-secondary); padding-top: 1px; }
+.eeo .cfg-k i { color: var(--cyan); font-size: 13px; }
+.eeo .cfg-v { font-size: 0.74rem; font-weight: 700; color: var(--text-primary); line-height: 1.6; }
+.eeo .cfg-v b { color: var(--text-title); font-weight: 900; }
+.eeo .cfg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.eeo .cfg-chips span { padding: 2px 8px; border-radius: 6px; font-size: 0.66rem; font-weight: 800; background: var(--cyan-soft); color: var(--text-title); border: 1px solid rgba(89, 199, 255, 0.25); }
+.eeo .perm-l { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.eeo .perm-l span { display: flex; align-items: center; gap: 5px; font-size: 0.7rem; }
+.eeo .perm-l .ok i { color: var(--green); }
+.eeo .perm-l .no { color: var(--text-secondary); }
+.eeo .perm-l .no i { color: var(--red); }
+
+/* Human gate checklist */
+.eeo .gate-list { display: grid; gap: 6px; }
+.eeo .gate-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-1);
+  font-size: 0.74rem; font-weight: 800; color: var(--text-primary); transition: border-color 0.16s ease, background 0.16s ease;
+}
+.eeo .gate-item i { font-size: 16px; color: var(--text-dim); flex: none; }
+.eeo .gate-item:hover { border-color: var(--border-mid); }
+.eeo .gate-item.on { border-color: rgba(255, 201, 106, 0.45); background: var(--gold-soft); color: var(--text-title); }
+.eeo .gate-item.on i { color: var(--accent-gold); }
+.eeo .gate-item[disabled] { cursor: default; }
+
+/* Evidence tags */
+.eeo .evi-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.eeo .evi-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px; font-size: 0.62rem; font-weight: 800; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-secondary); }
+.eeo .evi-tag i { color: var(--green); font-size: 11px; }
+.eeo .gap-note { display: flex; gap: 6px; align-items: flex-start; font-size: 0.68rem; font-weight: 700; color: var(--text-secondary); line-height: 1.55; padding: 8px 10px; border-radius: 10px; background: var(--gold-soft); border: 1px solid rgba(255, 201, 106, 0.28); }
+.eeo .gap-note i { color: var(--accent-gold); font-size: 14px; margin-top: 1px; flex: none; }
+.eeo .inline-acts { display: flex; gap: 7px; flex-wrap: wrap; }
+.eeo .loss { display: grid; gap: 7px; }
+
+/* Single-line diagram */
+.eeo .sld { width: 100%; height: auto; display: block; }
+.eeo .sld text { font-size: 8.5px; font-weight: 800; fill: var(--text-primary); }
+.eeo .sld .bx rect { fill: var(--surface-2); stroke: var(--border-mid); }
+.eeo .sld .bx.src rect { fill: var(--red-soft); stroke: var(--red); stroke-width: 1.4; }
+.eeo .sld .bx.hit rect { fill: var(--orange-soft); stroke: var(--orange); }
+.eeo .sld .ln path { fill: none; stroke: var(--text-dim); stroke-width: 1.4; }
+.eeo .sld .ln.hot path { stroke: var(--orange); stroke-width: 2.2; stroke-dasharray: 5 4; animation: eeo-sldFlow 1.2s linear infinite; }
+.eeo .sld .bus { fill: var(--text-dim); font-size: 8px; }
+.eeo .sld .mt circle { fill: var(--surface-3); stroke: var(--text-dim); }
+.eeo .sld .mt text { font-size: 7.5px; fill: var(--text-secondary); }
+.eeo .sld .mt.alarm circle { fill: var(--red); stroke: var(--red); }
+.eeo .sld .mt.alarm .ring { fill: none; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: eeo-sldRing 1.6s ease-out infinite; }
+.eeo .sld .mt.alarm text { fill: var(--red); }
+.eeo .sld .mt.gap circle { fill: var(--accent-gold); stroke: var(--accent-gold); }
+.eeo .sld.trace .mt.alarm .ring { display: none; }
+.eeo .sld .dir path { fill: none; stroke: var(--red); stroke-width: 2; }
+.eeo .sld .dir text { fill: var(--red); font-size: 8px; }
+.eeo .sld marker path { fill: var(--red); }
+@keyframes eeo-sldRing { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.6); opacity: 0; } }
+@keyframes eeo-sldFlow { to { stroke-dashoffset: -18; } }
+
+/* RMS chart */
+.eeo .rms { width: 100%; height: auto; display: block; margin-top: 4px; }
+.eeo .rms line { stroke: var(--chart-grid); }
+.eeo .rms line.thr { stroke: var(--accent-gold); stroke-dasharray: 4 3; }
+.eeo .rms polyline { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.eeo .rms text { font-size: 8px; font-weight: 700; fill: var(--text-dim); }
+.eeo .chart-legend .thr-sw { width: 12px; height: 0; border-top: 2px dashed var(--accent-gold); border-radius: 0; }

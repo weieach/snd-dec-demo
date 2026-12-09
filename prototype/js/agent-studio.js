@@ -6,12 +6,8 @@ const WD=['周日','周一','周二','周三','周四','周五','周六'];
 const IMG='assets/equipment/';
 
 /* Device catalog — knowledge graphs are one-per-device-type (same as the PowerGPT 知识图谱 page) */
-const DEV_GROUPS=[
-  {g:'低压配电',items:['busway','acb','dpb','mccb','ats']},
-  {g:'中压配电',items:['smarthvx','evopact','ion9000','p7','vamp']},
-  {g:'电能质量',items:['svg','pcsplus','pcsu','pcsn']},
-  {g:'关键电源与制冷',items:['chiller','inrow','ups']}
-];
+// Devices are listed flat (no categories); this is just the display order
+const DEV_ORDER=['busway','acb','dpb','mccb','ats','smarthvx','evopact','ion9000','p7','vamp','svg','pcsplus','pcsu','pcsn','chiller','inrow','ups'];
 const DEV={
   busway:{n:'母线',img:'busway.png'},acb:{n:'空气断路器',img:'air-circuit-breaker.png'},
   dpb:{n:'配电保护断路器',img:'distribution-protection-breaker.png'},mccb:{n:'塑壳断路器',img:'molded-case-breaker.png'},
@@ -144,8 +140,8 @@ semi:{
         {w:'sw3',title:'暂降溯源与波形分析',skills:['m-sag','m-wave','m-trace'],st:'done',out:'暂降源判定为上游 220kV 变电站（外部电网），厂内保护动作正常，置信度 92%。'},
         {w:'sw4',title:'影响范围分析',skills:['m-relate','m-impact'],st:'done',out:'影响 Fab2 光刻区 4 台设备、CUB 2 台冷水机组重启；涉及动力科、设备科。'},
         {w:'sw5',title:'经济影响评估',skills:['m-econ','s-report'],st:'done',out:'预估停机 46 分钟、在制品报废 12 片，经济损失约 ¥38.6 万。'},
-        {w:'sw1',title:'定向推送报告',skills:['s-push'],st:'confirm',confirm:true,gate:['已核对暂降溯源结论与证据链','已确认经济影响测算口径','推送对象无误'],out:'故障排查报告 → 动力科经理、设备科经理；经济影响报告 → 厂长'}
-      ],deliver:['故障排查报告','经济影响报告'],recipients:['动力科经理','设备科经理','厂长'],needConfirm:true,outputs:['so1','so2']},
+        {w:'sw1',title:'定向推送报告',skills:['s-push'],st:'confirm',confirm:true,gate:['已核对暂降溯源结论与证据链','已确认经济影响测算口径','推送对象无误'],out:'技术分析报告 → 动力科经理、设备科经理；经济损失报告 → 厂长'}
+      ],deliver:['技术分析报告','经济损失报告'],recipients:['动力科经理','设备科经理','厂长'],needConfirm:true,outputs:['so1','so2']},
     {id:'st5',title:'Fab2 用电量周对比报表',goal:'厂务经理通过 AI 助手委派：对比 Fab2 各分区本周与上周用电量，生成图表报表。',type:'once',schedule:{date:TODAY,time:'10:05'},status:'running',created:TODAY,
       steps:[
         {w:'sw2',title:'解析报表需求',skills:['m-nlr'],st:'done',out:'指标：Fab2 分区用电量；时间：本周 vs 上周；图表：分组柱状图。'},
@@ -173,13 +169,13 @@ semi:{
       steps:[{w:'sw1',title:'汇总当班事件',skills:['s-query','s-event'],st:'pending',out:'当班事件汇总完成。'},{w:'sw1',title:'生成交接摘要',skills:['s-report'],st:'pending',out:'交接摘要已推送值班长。'}],deliver:['管理摘要'],recipients:['值班长'],needConfirm:false,outputs:[]}
   ],
   outputs:[
-    {id:'so1',name:'故障排查报告 · 12/09 电压暂降',kind:'报告',task:'st1',w:'sw3',date:TODAY,time:'10:12',pushed:false,recipients:['动力科经理','设备科经理'],
+    {id:'so1',name:'技术分析报告 · 12/09 电压暂降',kind:'报告',task:'st1',w:'sw3',date:TODAY,time:'10:12',pushed:false,recipients:['动力科经理','设备科经理'],
       summary:'09:42 110kV 进线 A 相电压暂降至 68%（持续 120 ms）。经波形与 SOE 比对，暂降源位于上游 220kV 变电站，厂内保护动作正常。',
       metrics:[['暂降深度','68% Un'],['持续时间','120 ms'],['受影响设备','6 台'],['溯源置信度','92%']],
       chart:{type:'line',title:'110kV 进线 A 相电压（% Un）',labels:['-40','-20','0','20','40','60','80','100','120','140','160'],values:[100,100,99,72,68,69,70,71,74,97,100]},
       findings:['3 个 PQ 监测点同时检测到暂降，上游监测点幅值更深，判定为外部电网扰动。','SOE 显示厂内保护无动作，排除厂内故障。','Fab2 光刻区 4 台设备与 CUB 2 台冷机因低电压穿越不足重启。','数据缺口：Fab1 3# 监测点录波缺失 20 ms，不影响结论。'],
       sources:['ION9000 电能质量监测 知识图谱','供配电单线图','SOE 记录']},
-    {id:'so2',name:'经济影响报告 · 12/09 电压暂降',kind:'报告',task:'st1',w:'sw5',date:TODAY,time:'10:15',pushed:false,recipients:['厂长'],
+    {id:'so2',name:'经济损失报告 · 12/09 电压暂降',kind:'报告',task:'st1',w:'sw5',date:TODAY,time:'10:15',pushed:false,recipients:['厂长'],
       summary:'本次暂降导致 Fab2 光刻区停机约 46 分钟，在制品报废 12 片，综合经济损失约 ¥38.6 万。',
       metrics:[['停机时长','46 min'],['报废晶圆','12 片'],['损失估算','¥38.6 万'],['恢复时间','10:28']],
       chart:{type:'bar',title:'损失构成（万元）',labels:['产能损失','在制品报废','能耗与重启','人工'],values:[24.1,11.3,1.8,1.4]},
@@ -300,7 +296,7 @@ DATA.aidc.activity=[
   {time:'09:36',w:'user',txt:'华东二期场景构建 进入人工确认节点：发布前确认',tone:'orange'},
   {time:'07:40',w:'aw5',txt:'「查询电池历史数据」失败：PDU-3 采集器离线',tone:'red'}
 ];
-const ui={tab:'home',main:'tasks',scn:'semi',taskView:'kanban',taskFilter:'all',skillFilter:'all',wq:'',weekOffset:0,drawer:null,focusTask:null,highlight:null,reject:null};
+const ui={tab:'home',persona:'mgr',main:'tasks',scn:'semi',taskView:'kanban',taskFilter:'all',skillFilter:'all',wq:'',weekOffset:0,drawer:null,focusTask:null,highlight:null,reject:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -373,94 +369,72 @@ function highlight(id){ui.highlight=id;setTimeout(()=>{if(ui.highlight===id)ui.h
    ===================================================================== */
 function render(quiet){
   document.body.classList.toggle('quiet',!!quiet);
-  const D=cur();
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.arg===ui.tab));
-  document.querySelectorAll('#scn-seg button').forEach(b=>b.classList.toggle('on',b.dataset.arg===ui.scn));
-  $('#c-tasks').textContent=D.tasks.length;
-  $('#me-name').textContent=D.user;$('#me-ic').textContent=D.user[0];
+  // 总览's 场景 / 角色 pickers live at the right end of the top header row
+  // header right: 场景 / 角色 pickers on 总览; the current time on 工作区 only
+  $('#top-actions').innerHTML=ui.tab==='home'?headPickers(cur()):topClock(); // 总览: 场景/角色 pickers · 工作区: current time
   const fn={home:renderHome,studio:renderStudio}[ui.tab];
   $('#view').innerHTML=fn();
+  fitTagRows($('#view'));
+  renderBnav();
   if(ui.drawer) renderDrawer();
+  if(ui.kpiOv) renderKpiOv();
 }
-const mainHead=(title,sub,actions)=>`<div class="main-head enter"><div><h2 class="h2">${title}</h2>${sub?`<p class="sub">${sub}</p>`:''}</div><div class="head-actions">${actions}</div></div>`;
+/* Floating bottom nav (touch-first): 总览 (home) | 工作区 (studio).
+   On 工作区 the bar widens to show its sub-tabs 任务 / Skills / 数字员工.
+   Built once; later renders only toggle state, so the widening animates. */
+const BNAV_SUBS=[['tasks','kanban','任务'],['skills','puzzle-piece','Skills'],['workers','identification-badge','数字员工']];
+function renderBnav(){
+  const nav=$('#bnav');if(!nav)return;
+  if(!nav.firstChild) nav.innerHTML=`<button class="bn" data-act="tab" data-arg="home" data-bn="home"><i class="ph-fill ph-squares-four"></i><span>总览</span></button><button class="bn" data-act="tab" data-arg="studio" data-bn="studio"><i class="ph-fill ph-briefcase"></i><span>工作区</span></button><div class="bn-subs" role="group" aria-label="工作区">${BNAV_SUBS.map(([k,i,l])=>`<button class="bn-sub" data-act="main" data-arg="${k}" data-bn="${k}"><i class="ph-fill ph-${i}"></i><span>${l}</span></button>`).join('')}</div>`;
+  const ws=ui.tab==='studio',sub=ui.main==='kg'?'skills':ui.main;
+  nav.classList.toggle('is-open',ws);
+  const shade=$('#wsShade');if(shade)shade.hidden=!ws;
+  nav.querySelectorAll('[data-bn]').forEach(b=>{const k=b.dataset.bn,on=k==='home'?!ws:k==='studio'?ws:ws&&sub===k;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  nav.querySelectorAll('.bn-sub').forEach(b=>{b.tabIndex=ws?0:-1});
+  nav.querySelector('.bn-subs').toggleAttribute('aria-hidden',!ws);
+}
+// Current demo time: header top right on 工作区 only (not on 总览, never inside the 工作区 views)
+const topClock=()=>`<span class="top-clock" aria-label="当前时间">12 月 9 日 周三 <b>${nowHM()}</b></span>`;
+setInterval(()=>{const c=document.querySelector('.as .top-clock b');if(c)c.textContent=nowHM()},20000);
+// A view-switch tab group (.seg) in the actions is pulled to the left, next to the title; other actions stay right
+const mainHead=(title,sub,actions)=>{const seg=(actions.match(/<div class="seg"[^>]*>[\s\S]*?<\/div>/)||[''])[0],rest=seg?actions.replace(seg,''):actions;
+  return `<div class="main-head enter"><div class="mh-left"><div><h2 class="h2">${title}</h2>${sub?`<p class="sub">${sub}</p>`:''}</div>${seg}</div><div class="head-actions">${rest}</div></div>`};
 
 /* =====================================================================
    Tab 1 · 工作台
    ===================================================================== */
 function renderHome(){
   const D=cur();
-  const states=D.workers.map(w=>({w,s:workerState(w,D)}));
-  const working=states.filter(x=>x.s.k==='working').length;
+  const working=D.workers.filter(w=>workerState(w,D).k==='working').length;
   const onDuty=D.workers.filter(w=>w.enabled).length;
   const attn=D.tasks.filter(t=>t.status==='confirm'||t.status==='error');
   const running=D.tasks.filter(t=>t.status==='running');
-  const active=D.tasks.filter(t=>t.status==='running'||t.status==='confirm');
-  if(!active.find(t=>t.id===ui.focusTask)) ui.focusTask=(running[0]||active[0]||{}).id;
-  const ft=active.find(t=>t.id===ui.focusTask);
   const todayOut=D.outputs.filter(o=>o.date===TODAY);
-  const today=new Date(2026,11,9);
-  const sched=D.tasks.filter(t=>occursOn(t,today)).map(t=>({t,time:t.schedule.time,st:instStatus(t,today)})).sort((a,b)=>a.time.localeCompare(b.time));
-  const recent=[...D.outputs].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,5);
   const nConf=attn.filter(t=>t.status==='confirm').length,nErr=attn.length-nConf;
 
-  const kpi=(l,v,icon,tone,s,d)=>`<div class="panel kpi enter" style="animation-delay:${d}ms"><div class="kpi-icon t-${tone}"><i class="ph-fill ph-${icon}"></i></div><div><div class="kpi-l">${l}</div><div class="kpi-v">${v}</div><div class="kpi-s">${s}</div></div></div>`;
+  // act: [data-act, data-arg] — default opens that tile's overlay
+  const kpi=(key,l,v,icon,tone,s,d,act=['kpiOv',key])=>`<button class="panel kpi kpi-btn enter" style="animation-delay:${d}ms" data-act="${act[0]}" data-arg="${act[1]}"${act[0]==='kpiOv'?' aria-haspopup="dialog"':''}><div class="kpi-icon t-${tone}"><i class="ph-fill ph-${icon}"></i></div><div><div class="kpi-l">${l}</div><div class="kpi-v">${v}</div><div class="kpi-s">${s}</div></div><i class="ph-bold ph-arrows-out-simple kpi-more" aria-hidden="true"></i></button>`;
 
-  let schedHtml='',nowPlaced=false;
-  sched.forEach(x=>{
-    if(!nowPlaced&&x.time>nowHM()){schedHtml+=`<div class="tl-now">现在 ${nowHM()}</div>`;nowPlaced=true}
-    schedHtml+=`<button class="tl" data-act="openTask" data-arg="${x.t.id}"><span class="tl-time">${x.time}</span><span class="tl-dot s-${x.st}"></span><span class="tl-title">${esc(x.t.title)}</span>${avStack(workersOf(x.t))}</button>`;
-  });
-  if(!nowPlaced) schedHtml+=`<div class="tl-now">现在 ${nowHM()}</div>`;
-
-  return `<div class="page">
+  return `<div class="page home">
+  <div class="home-main">
   <section class="hero enter">
     <div>
-      <div class="kicker"><i class="ph-bold ph-sparkle"></i>${D.label} · 12 月 9 日 周三</div>
-      <h1 class="h1">早上好，${D.user}</h1>
-      <p class="sub">${attn.length?`有 <b class="hl-o">${attn.length} 项</b>事项等待你处理，`:'暂无待处理事项，'}${working} 位数字员工正在工作，今日已产出 ${todayOut.length} 份成果。</p>
-    </div>
-    <div class="head-actions">
-      <button class="btn btn-ghost" data-act="newWorker"><i class="ph-bold ph-user-plus"></i>新建数字员工</button>
-      <button class="btn btn-primary" data-act="newTask"><i class="ph-bold ph-plus"></i>新建任务</button>
+      <div class="greet-row"><h1 class="h1">早上好，${greetPick('grole',roleAv(ui.scn==='semi'?ui.persona:'',D.user,'scn-ic'),D.user,roleMenu(D),'切换角色',singleRole())}</h1></div>
+      <div class="greet-sub">以下是 ${SCN_SHORT[ui.scn]} 运营概况：</div>
     </div>
   </section>
   <section class="kpis">
-    ${kpi('在岗数字员工',`${onDuty}<small> / ${D.workers.length}</small>`,'users-three','green',`${working} 位工作中`,40)}
-    ${kpi('执行中任务',running.length,'spinner-gap','cyan',`共 ${D.tasks.length} 项任务`,90)}
-    ${kpi('待你处理',attn.length,'hand-palm','orange',`${nConf} 项待确认 · ${nErr} 项异常`,140)}
-    ${kpi('今日成果',todayOut.length,'files','purple',`${todayOut.filter(o=>o.pushed).length} 份已推送`,190)}
+    ${kpi('workers','在岗数字员工',`${onDuty}<small> / ${D.workers.length}</small>`,'users-three','purple',`${working} 位工作中`,40)}
+    ${kpi('running','执行中任务',running.length,'spinner-gap','cyan',`共 ${D.tasks.length} 项任务`,90,['main','tasks'])}
+    ${kpi('outputs','今日成果',todayOut.length,'files','green',`${todayOut.filter(o=>o.pushed).length} 份已推送`,140)}
   </section>
-  <div class="home-grid">
-    <div class="col">
-      <section class="panel enter" style="animation-delay:120ms">
-        <div class="panel-head"><div class="panel-title"><i class="ph-fill ph-hand-palm" style="color:var(--orange)"></i>待你处理</div><span class="muted" style="font-size:.74rem">重要操作须人工确认</span></div>
-        <div class="panel-body">${attn.length?attn.map(attnCard).join(''):`<div class="empty"><i class="ph-fill ph-check-circle"></i>暂无待处理事项，数字员工运行正常。</div>`}</div>
-      </section>
-      <section class="panel enter" style="animation-delay:180ms">
-        <div class="panel-head"><div class="panel-title"><i class="ph-fill ph-users-three"></i>协作进行中</div>
-          <div class="focus-pills">${active.length>1?active.map(t=>`<button class="fchip ${t.id===ui.focusTask?'on':''}" data-act="focusTask" data-arg="${t.id}">${esc(t.title)}</button>`).join(''):''}</div></div>
-        <div class="panel-body">${ft?collabView(ft,D):`<div class="empty"><i class="ph ph-coffee" style="color:var(--text-dim)"></i>当前没有进行中的协作任务。</div>`}</div>
-      </section>
-      <section class="panel enter" style="animation-delay:240ms">
-        <div class="panel-head"><div class="panel-title"><i class="ph-fill ph-files"></i>近期成果</div></div>
-        <div class="panel-body">${recent.map(o=>outputRow(o,D)).join('')}</div>
-      </section>
-    </div>
-    <div class="col">
-      <section class="panel enter" style="animation-delay:150ms">
-        <div class="panel-head"><div class="panel-title"><i class="ph-fill ph-identification-badge"></i>数字员工团队</div><button class="link" data-act="main" data-arg="workers">管理<i class="ph-bold ph-arrow-right"></i></button></div>
-        <div class="panel-body">${states.map(({w,s})=>`<button class="row" data-act="openWorker" data-arg="${w.id}">${av(w)}<div class="row-main"><div class="row-title">${esc(w.name)}</div><div class="row-sub">${esc(s.act)}</div></div>${pill(WS[s.k].l,WS[s.k].tone,WS[s.k].p)}</button>`).join('')}</div>
-      </section>
-      <section class="panel enter" style="animation-delay:180ms">
-        <div class="panel-head"><div class="panel-title"><i class="ph-fill ph-pulse"></i>协作动态</div><span class="pill t-green"><span class="dot pulse"></span>实时</span></div>
-        <div class="panel-body"><div class="feed">${D.activity.slice(0,7).map(a=>{const w=W(a.w,D);return `<div class="fi"><span class="fi-time">${a.time}</span>${av(w,'sm')}<span class="fi-txt"><b>${esc(w.name)}</b> ${esc(a.txt)}</span><span class="fi-dot" style="background:var(--${a.tone})"></span></div>`}).join('')}</div></div>
-      </section>
-      <section class="panel enter" style="animation-delay:210ms">
-        <div class="panel-head"><div class="panel-title"><i class="ph-fill ph-calendar-check"></i>今日日程</div><button class="link" data-act="gotoCalendar">任务日历<i class="ph-bold ph-arrow-right"></i></button></div>
-        <div class="panel-body"><div class="timeline">${schedHtml}</div></div>
-      </section>
-    </div>
-  </div></div>`;
+  <section class="attn-wrap enter" style="animation-delay:120ms">
+    <div class="panel-head"><div class="panel-title"><i class="ph-fill ph-hand-palm" style="color:var(--orange)"></i>待你处理${attn.length?`<span class="attn-n" title="${nConf} 项待确认 · ${nErr} 项异常">${attn.length} 项</span>`:''}</div>${attn.length?`<button class="link attn-more-btn" data-act="kpiOv" data-arg="attn" aria-haspopup="dialog">查看详情<i class="ph-bold ph-arrow-up-right"></i></button>`:''}</div>
+    <div class="panel-body">${attn.length?attn.map(attnCard).join(''):`<div class="empty"><i class="ph-fill ph-check-circle"></i>暂无待处理事项，数字员工运行正常。</div>`}</div>
+  </section>
+  <div class="home-foot enter" style="animation-delay:200ms"><button class="btn btn-ghost" data-act="newWorker"><i class="ph-bold ph-user-plus"></i>新建数字员工</button><button class="btn btn-primary" data-act="newTask"><i class="ph-bold ph-plus"></i>新建任务</button></div>
+  </div>
+  </div>`;
 }
 function attnCard(t){
   const conf=t.status==='confirm';
@@ -488,6 +462,59 @@ function collabView(t,D){
     ${curS?`<div class="latest"><i class="ph-fill ph-${curS.st==='running'?'circle-notch':'hand-palm'}" style="color:${TS[curS.st==='running'?'running':curS.st].c}"></i><div style="flex:1"><div class="lk">${curS.st==='running'?'正在进行':curS.st==='error'?'执行异常':'等待人工确认'} · ${esc(actor(curS,D).name)}</div>${curS.st==='running'?`${esc(curS.title)} <span class="typing"><i></i><i></i><i></i></span>`:esc(curS.out)}</div></div>`:''}
     ${lastDone?`<div class="latest"><i class="ph-fill ph-flag-checkered" style="color:var(--green)"></i><div style="flex:1"><div class="lk">最新阶段成果 · ${esc(W(lastDone.w,D).name)}</div>${esc(lastDone.out)}</div><button class="btn btn-ghost btn-sm" data-act="openTask" data-arg="${t.id}">详情</button></div>`:''}`;
 }
+/* ---------------------------------------------------------------------
+   KPI overlays — clicking a 工作台 KPI tile opens its related detail:
+   team + activity, items awaiting you + their progress, and today's /
+   earlier outputs. (执行中任务 goes straight to the 团队与任务 tab.)
+   Re-rendered on every render() so it stays live while open.
+   --------------------------------------------------------------------- */
+const KPI_OV={
+  workers:{icon:'users-three',tone:'purple',title:'在岗数字员工'},
+  attn:{icon:'hand-palm',tone:'orange',title:'待你处理'},
+  outputs:{icon:'files',tone:'green',title:'今日成果'}
+};
+const ovPanel=(icon,title,body,extra='',color='')=>`<section class="panel"><div class="panel-head"><div class="panel-title"><i class="ph-fill ph-${icon}"${color?` style="color:var(--${color})"`:''}></i>${title}</div>${extra}</div><div class="panel-body">${body}</div></section>`;
+function collabPanel(list,D,title){
+  const ft=list.find(t=>t.id===ui.focusTask)||list[0];
+  const pills=list.length>1?`<div class="focus-pills">${list.map(t=>`<button class="fchip ${t===ft?'on':''}" data-act="focusTask" data-arg="${t.id}">${esc(t.title)}</button>`).join('')}</div>`:'';
+  return ovPanel('users-three',title,ft?collabView(ft,D):`<div class="empty"><i class="ph ph-coffee" style="color:var(--text-dim)"></i>当前没有进行中的协作任务。</div>`,pills);
+}
+function kpiOvBody(key,D){
+  const states=D.workers.map(w=>({w,s:workerState(w,D)}));
+  const attn=D.tasks.filter(t=>t.status==='confirm'||t.status==='error');
+  const active=D.tasks.filter(t=>t.status==='running'||t.status==='confirm');
+  const todayOut=D.outputs.filter(o=>o.date===TODAY);
+  const byTime=(a,b)=>(b.date+b.time).localeCompare(a.date+a.time);
+  if(key==='workers'){
+    const working=states.filter(x=>x.s.k==='working').length,onDuty=D.workers.filter(w=>w.enabled).length;
+    return {sub:`${onDuty} / ${D.workers.length} 位在岗 · ${working} 位工作中`,html:`<div class="kov-grid">
+      ${ovPanel('identification-badge','数字员工团队',states.map(({w,s})=>`<button class="row" data-act="openWorker" data-arg="${w.id}">${av(w)}<div class="row-main"><div class="row-title">${esc(w.name)}</div><div class="row-sub">${esc(s.act)}</div></div>${pill(WS[s.k].l,WS[s.k].tone,WS[s.k].p)}</button>`).join(''),`<button class="link" data-act="ovGo" data-arg="main:workers">管理<i class="ph-bold ph-arrow-right"></i></button>`)}
+      ${ovPanel('pulse','协作动态',`<div class="feed">${D.activity.slice(0,10).map(a=>{const w=W(a.w,D);return `<div class="fi"><span class="fi-time">${a.time}</span>${av(w,'sm')}<span class="fi-txt"><b>${esc(w.name)}</b> ${esc(a.txt)}</span><span class="fi-dot" style="background:var(--${a.tone})"></span></div>`}).join('')}</div>`,`<span class="pill t-green"><span class="dot pulse"></span>实时</span>`)}
+    </div>`};
+  }
+  if(key==='attn'){
+    const nConf=attn.filter(t=>t.status==='confirm').length;
+    return {sub:`${nConf} 项待确认 · ${attn.length-nConf} 项异常`,html:`
+      ${ovPanel('hand-palm','待你处理',attn.length?attn.map(attnCard).join(''):`<div class="empty"><i class="ph-fill ph-check-circle"></i>暂无待处理事项，数字员工运行正常。</div>`,'','orange')}
+      ${attn.length?collabPanel(attn,D,'协作进度'):''}`};
+  }
+  const earlier=D.outputs.filter(o=>o.date!==TODAY).sort(byTime).slice(0,6);
+  return {sub:`今日 ${todayOut.length} 份 · ${todayOut.filter(o=>o.pushed).length} 份已推送`,html:`<div class="kov-grid">
+    ${ovPanel('files','今日成果',todayOut.length?todayOut.sort(byTime).map(o=>outputRow(o,D)).join(''):`<div class="empty"><i class="ph ph-files" style="color:var(--text-dim)"></i>今日暂无成果。</div>`)}
+    ${ovPanel('clock-counter-clockwise','更早成果',earlier.length?earlier.map(o=>outputRow(o,D)).join(''):`<div class="empty">暂无更早成果。</div>`)}
+  </div>`};
+}
+function renderKpiOv(){
+  const key=ui.kpiOv,D=cur(),m=KPI_OV[key];if(!m)return;
+  const {sub,html}=kpiOvBody(key,D);
+  // Drawers sit under the overlay: rows that open one close the overlay first
+  const body=html.replace(/data-act="open(Task|Worker)" data-arg="([^"]+)"/g,(_,t,id)=>`data-act="ovGo" data-arg="${t.toLowerCase()}:${id}"`);
+  const inner=`<div class="m-head"><span class="kpi-icon t-${m.tone}"><i class="ph-fill ph-${m.icon}"></i></span><div class="dr-id"><div class="dr-kicker">${D.label} · 工作台</div><div class="dr-title">${m.title}</div><div class="dr-sub">${sub}</div></div>${closeBtn('closeModal')}</div><div class="m-body kov-body">${body}</div>`;
+  const cur_=$('#modal-root .modal.kov');
+  if(cur_&&cur_.dataset.key===key){const b=cur_.querySelector('.m-body'),sc=b.scrollTop;cur_.innerHTML=inner;cur_.querySelector('.m-body').scrollTop=sc;return}
+  $('#modal-root').innerHTML=mwrap(inner,'kov');
+  $('#modal-root .modal').dataset.key=key;
+}
 function outputRow(o,D){
   const k={报告:['file-text','cyan'],报表:['table','green'],摘要:['sun-horizon','gold']}[o.kind]||['file','cyan'];
   return `<button class="row" data-act="openOutput" data-arg="${o.id}"><span class="otile t-${k[1]}"><i class="ph-fill ph-${k[0]}"></i></span><div class="row-main"><div class="row-title">${esc(o.name)}</div><div class="row-sub">${esc(W(o.w,D).name)} · ${md(o.date)} ${o.time}</div></div>${o.pushed?`<span class="pill t-green"><i class="ph-bold ph-paper-plane-tilt"></i>已推送 ${o.recipients.length} 人</span>`:pill('待确认推送','orange')}</button>`;
@@ -500,26 +527,22 @@ function outputRow(o,D){
    ===================================================================== */
 function renderStudio(){
   const D=cur(),sk=scnSkills(),nKg=Object.keys(KGS).length;
-  const on=m=>ui.main===m?'on':'';
   const main={tasks:renderTasks,workers:renderWorkers,skills:renderSkills,kg:renderSkills}[ui.main]();
-  const attn=D.tasks.filter(t=>t.status==='confirm'||t.status==='error').length;
   const domain=sk.filter(s=>s.cat!=='common'),shown=[...domain,...sk.filter(s=>s.cat==='common')].slice(0,12);
   return `<div class="page studio">
   <div class="studio-grid">
     <aside class="side enter">
-      <button class="side-nav ${on('tasks')}" data-act="main" data-arg="tasks"><i class="ph-fill ph-kanban"></i><span>任务与日程</span>${attn?`<span class="pill t-orange" style="height:20px">${attn} 待处理</span>`:''}<span class="cnt">${D.tasks.length}</span></button>
-      <section class="side-sec">
-        <div class="side-h"><button class="side-title ${on('workers')}" data-act="main" data-arg="workers"><i class="ph-fill ph-identification-badge"></i>全部数字员工<span class="cnt">${D.workers.length}</span></button></div>
-        <div class="side-list">${D.workers.map(w=>{const st=workerState(w,D),m=WS[st.k];return `<button class="side-w ${ui.highlight===w.id?'hl':''} ${w.enabled?'':'is-off'}" data-act="openWorker" data-arg="${w.id}">${av(w,'sm')}<span class="sw-main"><b>${esc(w.name)}</b><small>${esc(st.act)}</small></span><span class="sw-dot t-${m.tone}" title="${m.l}"><span class="dot ${m.p?'pulse':''}"></span></span></button>`}).join('')}</div>
-        <button class="side-add" data-act="newWorker"><i class="ph-bold ph-plus"></i>创建数字员工</button>
-      </section>
-      <section class="side-sec">
-        <div class="side-h"><button class="side-title ${on('skills')}" data-act="main" data-arg="skills"><i class="ph-fill ph-puzzle-piece"></i>Skills<span class="cnt">${sk.length}</span></button></div>
-        <div class="chips side-chips">${shown.map(s=>`<button class="chip" data-act="openSkill" data-arg="${s.id}" title="${esc(s.desc)}"><i class="ph ph-${s.icon}" style="color:var(--${s.cat==='common'?'cyan':'purple'})"></i>${esc(s.name)}</button>`).join('')}${sk.length>shown.length?`<button class="chip more" data-act="main" data-arg="skills">+${sk.length-shown.length}</button>`:''}</div>
-        <button class="side-row ${on('kg')}" data-act="main" data-arg="kg"><span class="kg-thumbs">${Object.keys(KGS).filter(d=>D.devCount[d]).slice(0,4).map(d=>`<span class="kg-thumb">${devImg(d)}</span>`).join('')}</span><span class="sw-main"><b>设备知识图谱</b><small>按设备划分 · 可挂载给数字员工</small></span><span class="cnt">${nKg}</span></button>
-        <button class="side-row" data-act="main" data-arg="skills"><span class="otile t-purple" style="width:26px;height:26px;border-radius:8px;font-size:14px"><i class="ph-fill ph-stack"></i></span><span class="sw-main"><b>推荐组合</b><small>一键生成数字员工</small></span><span class="cnt">${D.combos.length}</span></button>
-        <button class="side-add" data-act="newSkill"><i class="ph-bold ph-plus"></i>新建 Skill</button>
-      </section>
+      <!-- 工作区 left column: two panels, each one tap target to its library page (no per-item actions, no 新建 here) -->
+      <div class="side-panel" role="button" tabindex="0" data-act="main" data-arg="workers" aria-label="查看全部数字员工">
+        <div class="side-title"><i class="ph-fill ph-identification-badge"></i>全部数字员工<span class="cnt">${D.workers.length}</span><button class="link side-more" data-act="main" data-arg="workers">查看详情<i class="ph-bold ph-arrow-up-right"></i></button></div>
+        <div class="side-list">${D.workers.map(w=>{const st=workerState(w,D),m=WS[st.k],quiet=st.k==='idle'||st.k==='off';/* idle / off: no dot, caption only on hover */return `<div class="side-w ${ui.highlight===w.id?'hl':''} ${w.enabled?'':'is-off'}"${quiet?` title="${esc(st.act)}"`:''}>${av(w,'sm')}<span class="sw-main"><b>${esc(w.name)}</b>${quiet?'':`<small title="${m.l}"><span class="sw-cdot dot ${m.p?'pulse':''}" style="color:var(--${m.tone})"></span><span>${esc(st.act)}</span></small>`}</span></div>`}).join('')}</div>
+      </div>
+      <div class="side-panel" role="button" tabindex="0" data-act="main" data-arg="skills" aria-label="查看 Skills 库">
+        <div class="side-title"><i class="ph-fill ph-puzzle-piece"></i>Skills<span class="cnt">${sk.length}</span><button class="link side-more" data-act="main" data-arg="skills">查看详情<i class="ph-bold ph-arrow-up-right"></i></button></div>
+        <div class="chips side-chips">${shown.map(s=>`<span class="chip" title="${esc(s.desc)}"><i class="ph ph-${s.icon}" style="color:var(--${s.cat==='common'?'cyan':'purple'})"></i>${esc(s.name)}</span>`).join('')}${sk.length>shown.length?`<span class="chip more">+${sk.length-shown.length}</span>`:''}</div>
+        <div class="side-row"><span class="kg-rot">${Object.keys(KGS).filter(d=>D.devCount[d]).map((d,k)=>`<span class="kg-rot-i ${k===(ui.kgRot||0)%Math.max(1,Object.keys(KGS).filter(x=>D.devCount[x]).length)?'on':''}">${devImg(d)}</span>`).join('')}</span><span class="sw-main"><b>设备知识图谱</b><small>可挂载给数字员工</small></span><span class="cnt">${nKg}</span></div>
+        <div class="side-row"><span class="otile t-purple" style="width:26px;height:26px;border-radius:8px;font-size:14px"><i class="ph-fill ph-stack"></i></span><span class="sw-main"><b>推荐组合</b><small>一键生成数字员工</small></span><span class="cnt">${D.combos.length}</span></div>
+      </div>
     </aside>
     <section class="studio-main">${main}</section>
   </div></div>`;
@@ -529,9 +552,33 @@ function renderStudio(){
    Main views · 数字员工
    ===================================================================== */
 function renderWorkers(){
-  return `${mainHead('全部数字员工','每位数字员工 = 角色职责 + Skills + 设备知识图谱 + 权限。点击卡片查看详情、编辑配置或分配任务。',
+  return `${mainHead('全部数字员工','',
     `<label class="search"><i class="ph ph-magnifying-glass"></i><input data-input="wq" placeholder="搜索名称、职责或 Skill" value="${esc(ui.wq)}"></label><button class="btn btn-primary" data-act="newWorker"><i class="ph-bold ph-plus"></i>新建数字员工</button>`)}
   <div class="wgrid" id="wgrid">${workerGrid()}</div>`;
+}
+/* Worker cards show one row of Skill tags: hide tags from the end until the row fits, and count them in "+N". */
+function fitTagRows(root=document){
+  root.querySelectorAll('.as .wc-meta').forEach(row=>{
+    const chips=[...row.querySelectorAll('.chip:not(.more)')],more=row.querySelector('.chip.more');if(!more)return;
+    chips.forEach(c=>c.hidden=false);more.hidden=true;
+    const over=()=>row.scrollWidth>row.clientWidth+1;
+    if(!over())return;
+    more.hidden=false;let n=0;
+    for(let i=chips.length-1;i>=0&&over();i--){chips[i].hidden=true;more.textContent='+'+(++n)}
+  });
+}
+window.addEventListener('resize',()=>fitTagRows());
+// 设备知识图谱 sidebar thumbnail: one tile that cross-fades through every built device graph
+setInterval(()=>{ui.kgRot=(ui.kgRot||0)+1;document.querySelectorAll('.as .kg-rot').forEach(r=>{const it=r.querySelectorAll('.kg-rot-i');if(!it.length)return;it.forEach((x,k)=>x.classList.toggle('on',k===ui.kgRot%it.length))})},2000);
+// left-column panels are div role=button: Enter / Space activate them like a click
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.side-panel')){e.preventDefault();e.target.click()}});
+// Card footer status as 前缀：detail; only the prefix takes the status colour (workerState().act stays as-is elsewhere)
+function statusParts(s){
+  if(s.k==='waiting') return ['等待确认',s.act.replace(/^等待确认：/,'')];
+  if(s.k==='working') return ['执行中',s.act.replace(/^正在/,'')];
+  if(s.k==='blocked') return ['告警',s.act];
+  if(s.k==='off') return ['已停用','暂停接收任务'];
+  return s.act.startsWith('下一项：')?['下一项',s.act.slice(4)]:['空闲',s.act];
 }
 function workerGrid(){
   const D=cur(),q=ui.wq.trim();
@@ -539,10 +586,10 @@ function workerGrid(){
   return list.map((w,i)=>{
     const s=workerState(w,D),m=WS[s.k];
     return `<button class="wcard enter ${ui.highlight===w.id?'hl':''} ${w.enabled?'':'is-off'}" style="animation-delay:${i*40}ms" data-act="openWorker" data-arg="${w.id}">
-      <div class="wc-top">${av(w,'lg')}<div class="wc-id"><div class="wc-name">${esc(w.name)}</div><div class="wc-role">${esc(w.role)}</div></div>${pill(m.l,m.tone,m.p)}</div>
-      <div class="wc-meta">${w.skills.slice(0,4).map(skillChip).join('')}${w.skills.length>4?`<span class="chip more">+${w.skills.length-4}</span>`:''}</div>
-      <div class="wc-kg">${w.kgs.length?`<span class="kg-thumbs">${w.kgs.slice(0,4).map(d=>`<span class="kg-thumb">${devImg(d)}</span>`).join('')}</span>挂载 ${w.kgs.length} 个设备知识图谱`:`<i class="ph ph-graph"></i>未挂载设备知识图谱`}</div>
-      <div class="wc-foot"><span class="wc-act"><i class="ph ph-${s.k==='working'?'activity':s.k==='blocked'?'warning':'clock'}"></i><span>${esc(s.act)}</span></span><span class="wc-stat">累计完成 ${w.done}</span></div>
+      <div class="wc-top">${av(w,'lg')}<div class="wc-id"><div class="wc-name">${esc(w.name)}</div><div class="wc-sub">${w.kgs.length?`${w.kgs.length} 项图谱`:'未搭载图谱'}</div></div></div>
+      <div class="wc-role">${esc(w.role)}</div>
+      <div class="wc-meta">${w.skills.map(skillChip).join('')}<span class="chip more" hidden>+0</span></div>
+      <div class="wc-foot"><span class="wc-act tone-${m.tone}"><i class="ph ph-${s.k==='working'?'activity':s.k==='blocked'?'warning':'clock'}"></i><span>${(([k,d])=>`<span class="wc-k">${k}</span>：${esc(d)}`)(statusParts(s))}</span></span></div>
     </button>`;
   }).join('')+(q?'':`<button class="add-card enter" data-act="newWorker"><span class="plus"><i class="ph-bold ph-plus"></i></span><b>新建数字员工</b><span>一句话描述需求，自动生成配置</span></button>`);
 }
@@ -557,7 +604,7 @@ function renderSkills(){
   const all=scnSkills();
   const list=all.filter(s=>ui.skillFilter==='all'||(ui.skillFilter==='common'?s.cat==='common':s.cat!=='common'));
   const users=id=>D.workers.filter(w=>w.skills.includes(id)).map(w=>w.id);
-  return `${mainHead('Skills 库','可配置、组合与复用的专业能力。一个数字员工可搭载多个 Skills；通用 Skills 可跨 AIDC / SEMI 场景复用。',
+  return `${mainHead('Skills 库','',
     `${seg}<button class="btn btn-primary" data-act="newSkill"><i class="ph-bold ph-plus"></i>新建 Skill</button>`)}
   <div class="sec-label enter"><i class="ph-fill ph-stack" style="color:var(--purple)"></i>推荐组合 · 一键生成数字员工</div>
   <div class="combos">${D.combos.map((c,i)=>`<button class="panel combo enter" style="animation-delay:${60+i*50}ms" data-act="useCombo" data-arg="${i}">
@@ -580,15 +627,14 @@ function renderKgLib(seg){
   const D=cur();
   const built=Object.keys(KGS);
   const mountedBy=d=>D.workers.filter(w=>w.kgs.includes(d)).map(w=>w.id);
-  return `${mainHead('设备知识图谱','知识图谱按设备划分：每类设备一个图谱，由产品手册、故障诊断手册、售后工单与安装资料构建，可挂载给多个数字员工并跨场景复用。',
+  return `${mainHead('设备知识图谱','',
     `${seg}<button class="btn btn-primary" data-act="newKg"><i class="ph-bold ph-plus"></i>新建设备知识图谱</button>`)}
-  ${DEV_GROUPS.map((g,gi)=>{const items=g.items.filter(d=>KGS[d]);if(!items.length)return '';return `<div class="kg-group enter" style="animation-delay:${gi*60}ms"><div class="kg-group-h"><b>${g.g}</b><span>${items.length} 个图谱</span></div>
-    <div class="kb-grid">${items.map(d=>{const k=KGS[d],m=mountedBy(d),online=D.devCount[d];return `<button class="kb-card ${ui.highlight===d?'hl':''}" data-act="openKg" data-arg="${d}">
+  <div class="kb-grid enter">${DEV_ORDER.filter(d=>KGS[d]).map(d=>{const k=KGS[d],m=mountedBy(d),online=D.devCount[d];return `<button class="kb-card ${ui.highlight===d?'hl':''}" data-act="openKg" data-arg="${d}">
       ${online?`<span class="kb-badge t-green">本场景 ${online} 台</span>`:''}
       <span class="kb-media">${devImg(d)}</span><span class="kb-name">${esc(kgName(d))}</span>
       <span class="kb-stat">${k.e} 实体 · ${k.r} 关系 · ${k.c} 张知识卡片</span>
-      <span class="kb-foot">${m.length?`${avStack(m)} ${m.length} 位数字员工挂载`:'暂未挂载'}</span></button>`}).join('')}</div></div>`}).join('')}
-  <div class="kb-grid enter"><button class="kb-card kb-card--add" data-act="newKg"><span class="kb-media"><i class="ph-bold ph-plus"></i></span><span class="kb-name">为设备新建知识图谱<br>每类设备仅可创建一个</span></button></div>`;
+      <span class="kb-foot">${m.length?`${avStack(m)} ${m.length} 位数字员工挂载`:'暂未挂载'}</span></button>`}).join('')}
+    <button class="kb-card kb-card--add" data-act="newKg"><span class="kb-media"><i class="ph-bold ph-plus"></i></span><span class="kb-name">为设备新建知识图谱<br>每类设备仅可创建一个</span></button></div>`;
 }
 
 /* =====================================================================
@@ -599,10 +645,10 @@ function renderTasks(){
   const types=['all','once','scheduled','recurring','event'];
   const cnt=k=>k==='all'?D.tasks.length:D.tasks.filter(t=>t.type===k).length;
   const filt=D.tasks.filter(t=>ui.taskFilter==='all'||t.type===ui.taskFilter);
-  return `${mainHead('任务与日程','即时、定时、周期与事件触发任务，数字员工按预定义 SOP 分工协作，关键操作需你确认。',
+  return `${mainHead('任务与日程','',
     `<div class="seg"><button class="${ui.taskView==='kanban'?'on':''}" data-act="taskView" data-arg="kanban"><i class="ph ph-kanban"></i>任务看板</button><button class="${ui.taskView==='calendar'?'on':''}" data-act="taskView" data-arg="calendar"><i class="ph ph-calendar-blank"></i>任务日历</button></div><button class="btn btn-primary" data-act="newTask"><i class="ph-bold ph-plus"></i>新建任务</button>`)}
   <div class="toolbar enter"><div class="filters">${types.map(k=>`<button class="fchip ${ui.taskFilter===k?'on':''}" data-act="taskFilter" data-arg="${k}">${k==='all'?'全部':`<i class="ph ph-${TT[k].i}"></i>${TT[k].l}`}<span class="n">${cnt(k)}</span></button>`).join('')}</div>
-  <span class="muted" style="font-size:.76rem">模拟时钟 · 12 月 9 日 ${nowHM()}</span></div>
+  </div>
   ${ui.taskView==='kanban'?kanban(filt,D):calendar(filt,D)}`;
 }
 function kanban(list,D){
@@ -614,13 +660,31 @@ function taskCard(t,D){
   const done=t.steps.filter(s=>s.st==='done').length,pct=Math.round(done/t.steps.length*100);
   const note=t.status==='error'?t.errorMsg:t.status==='confirm'?(t.steps.find(s=>s.st==='confirm')||{}).out:'';
   return `<button class="tcard ${ui.highlight===t.id?'hl':''}" data-act="openTask" data-arg="${t.id}">
-    <div class="tc-top"><span class="ttype ${t.type==='event'?'event':''}"><i class="ph-bold ph-${TT[t.type].i}"></i>${TT[t.type].l}</span><span class="tc-time">${esc(scheduleText(t))}</span></div>
+    <div class="tc-top"><span class="ttype ${t.type==='event'?'event':''}"><i class="ph-bold ph-${TT[t.type].i}"></i>${TT[t.type].l}</span>${t.type==='event'?'':`<span class="tc-time">${esc(scheduleText(t))}</span>`}</div>
     <div class="tc-title">${t.urgent?'<span class="pill t-red" style="height:20px;margin-right:6px;vertical-align:1px">紧急</span>':''}${esc(t.title)}</div>
     ${note?`<div class="tc-note">${esc(note)}</div>`:''}
-    ${['running','confirm','error'].includes(t.status)?`<div class="tc-prog"><div class="bar t-${t.status}"><i style="width:${pct}%"></i></div>${done}/${t.steps.length}</div>`:''}
-    <div class="tc-foot">${avStack(workersOf(t),D)}<span>${t.steps.length} 步 · ${workersOf(t).length} 位协作</span></div>
+    ${['running','confirm','error'].includes(t.status)?`<div class="tc-prog"><div class="bar t-${t.status}"><i style="width:${pct}%"></i></div></div>`:''}
+    <div class="tc-foot">${(ws=>avStack(ws.slice(0,3),D)+(ws.length?`<span class="tc-who"><span class="tc-wn">${esc(W(ws[0],D).name)}</span>${ws.length>1?`<span class="tc-more">+${ws.length-1}</span>`:''}</span>`:''))(workersOf(t))}</div>
   </button>`;
 }
+/* Task calendar: Google-Calendar-style time grid (07:00–19:00). Tasks have no duration,
+   so each block spans a nominal 30 min; overlapping blocks share the column side by side. */
+const CAL={h0:7,h1:19,hp:60,slot:30};
+const calMin=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+(m||0)};
+const calTop=m=>Math.max(0,Math.min((CAL.h1-CAL.h0)*CAL.hp-CAL.slot/60*CAL.hp,(m-CAL.h0*60)/60*CAL.hp));
+// Overlapping tasks stack vertically: a block that would overlap the previous one is pushed just below it.
+// Its true slot is shown as a .cg-span fill when the block is hovered, focused or opened.
+const calSlotH=()=>CAL.slot/60*CAL.hp-3;
+function calLayout(items){
+  const ev=items.map(t=>({t,start:calMin(t.schedule.time)})).sort((a,b)=>a.start-b.start);
+  let bottom=-Infinity;
+  ev.forEach(e=>{e.trueTop=calTop(e.start);e.top=Math.max(e.trueTop,bottom+3);bottom=e.top+calSlotH()});
+  return ev;
+}
+function calSpan(btn,cls,on){const col=btn.closest('.cg-col');col?.querySelector(`.cg-span[data-span="${btn.dataset.arg}"]`)?.classList.toggle(cls,on)}
+['mouseover','focusin'].forEach(ev=>document.addEventListener(ev,e=>{const b=e.target.closest?.('.cg-col .ci');if(b)calSpan(b,'hover',true)}));
+['mouseout','focusout'].forEach(ev=>document.addEventListener(ev,e=>{const b=e.target.closest?.('.cg-col .ci');if(b&&!b.contains(e.relatedTarget))calSpan(b,'hover',false)}));
+document.addEventListener('click',e=>{const b=e.target.closest?.('.cg-col .ci');if(!b)return;document.querySelectorAll('.cg-span.sel').forEach(x=>x.classList.remove('sel'));ui.calSel=b.closest('.cg-col').dataset.day;calSpan(b,'sel',true)},true);
 function calendar(list,D){
   const start=new Date(2026,11,7+ui.weekOffset*7);
   const days=[...Array(7)].map((_,i)=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+i));
@@ -630,19 +694,28 @@ function calendar(list,D){
       <button class="btn btn-ghost btn-sm" data-act="week" data-arg="0">本周</button>
       <button class="icon-btn" data-act="week" data-arg="1"><i class="ph-bold ph-caret-right"></i></button>
       <b>${days[0].getFullYear()} 年 ${days[0].getMonth()+1} 月 ${days[0].getDate()} 日 – ${days[6].getMonth()+1} 月 ${days[6].getDate()} 日</b>
-      <span class="muted" style="margin-left:auto;font-size:.74rem;display:flex;gap:12px">${['done','running','confirm','pending'].map(k=>`<span><span class="tl-dot s-${k}" style="display:inline-block;vertical-align:-1px"></span> ${TS[k].l}</span>`).join('')}</span></div>
-    <div class="cal">${days.map(d=>{const day=ymd(d),items=list.filter(t=>occursOn(t,d)).sort((a,b)=>a.schedule.time.localeCompare(b.schedule.time));
-      return `<div class="cal-col ${day===TODAY?'today':''}"><div class="cal-day"><span>${WD[d.getDay()]}${day===TODAY?' · 今天':''}</span><b>${d.getDate()}</b></div>
-      ${items.map(t=>{const st=instStatus(t,d);return `<button class="ci s-${st} ${day<TODAY?'past':''}" data-act="openTask" data-arg="${t.id}"><span class="ci-time"><i class="ph ph-${TT[t.type].i}"></i>${t.schedule.time}</span><span class="ci-title">${esc(t.title)}</span></button>`}).join('')||'<span class="dim" style="font-size:.72rem;text-align:center;padding-top:10px">无安排</span>'}</div>`}).join('')}</div>
-    <div class="panel event-strip"><div class="panel-title" style="font-size:.9rem"><i class="ph-fill ph-siren" style="color:var(--orange)"></i>事件触发任务 · 无固定时间，事件发生时自动执行</div>
-      <div class="chips">${events.map(t=>`<button class="chip" data-act="openTask" data-arg="${t.id}"><i class="ph ph-lightning" style="color:var(--orange)"></i>${esc(t.title)} <span class="dim">· ${esc(t.trigger||'等待触发')}</span></button>`).join('')||'<span class="dim">暂无</span>'}</div></div></div>`;
+      <span class="muted" style="margin-left:auto;font-size:.74rem;display:flex;gap:12px">${['done','running','confirm','pending'].map(k=>k==='done'?`<span><i class="ph-bold ph-check" style="vertical-align:-1px"></i> ${TS[k].l}</span>`:`<span><span class="tl-dot s-${k}" style="display:inline-block;vertical-align:-1px"></span> ${TS[k].l}</span>`).join('')}</span></div>
+    <div class="cal-grid" style="--hp:${CAL.hp}px;--cols:56px ${days.map(d=>ymd(d)===TODAY?'minmax(0,1.6fr)':'minmax(0,1fr)').join(' ')}">
+      <div class="cg-head"><div class="cg-gutter"></div>${days.map(d=>{const today=ymd(d)===TODAY;return `<div class="cg-day ${today?'today':''}"><span>${WD[d.getDay()]}</span><b>${d.getDate()}</b></div>`}).join('')}</div>
+      <div class="cg-body" style="height:${(CAL.h1-CAL.h0)*CAL.hp}px">
+        <div class="cg-times">${[...Array(CAL.h1-CAL.h0)].map((_,k)=>k?`<span style="top:${k*CAL.hp}px">${String(CAL.h0+k).padStart(2,'0')}:00</span>`:'').join('')}</div>
+        ${days.map(d=>{const day=ymd(d),items=list.filter(t=>occursOn(t,d)&&t.schedule&&t.schedule.time);
+          const now=day===TODAY?calMin(nowHM()):-1;
+          const lay=calLayout(items),sel=ui.calSel===day?ui.drawer?.id:null;
+          return `<div class="cg-col ${day===TODAY?'today':''}" data-day="${day}">${lay.map(e=>`<div class="cg-span ${sel===e.t.id?'sel':''}" data-span="${e.t.id}" style="top:${e.trueTop}px;height:${calSlotH()}px"></div>`).join('')}${lay.map(e=>{const st=instStatus(e.t,d);
+            return `<button class="ci s-${st}" style="top:${e.top}px;height:${calSlotH()}px" data-act="openTask" data-arg="${e.t.id}" title="${esc(e.t.schedule.time+' '+e.t.title)}"><span class="ci-time">${e.t.schedule.time}</span><span class="ci-title">${esc(e.t.title)}</span>${st==='done'?'<i class="ph-bold ph-check ci-check"></i>':''}</button>`}).join('')}${now>=CAL.h0*60&&now<=CAL.h1*60?`<div class="cg-now" style="top:${calTop(now)}px"></div>`:''}</div>`}).join('')}
+      </div>
+    </div>
+    <div class="event-strip"><span class="es-title"><i class="ph-fill ph-siren" style="color:var(--orange)"></i>即时任务</span>${events.map(t=>`<button class="chip" data-act="openTask" data-arg="${t.id}"><i class="ph ph-lightning" style="color:var(--orange)"></i>${esc(t.title)}</button>`).join('')||'<span class="dim">暂无</span>'}</div></div>`;
 }
 
 /* =====================================================================
    Drawer
    ===================================================================== */
-function openDrawer(type,id){ui.drawer={type,id};ui.reject=null;document.body.classList.add('has-drawer');renderDrawer()}
+// With the AI 助手 open, the drawer docks left of it (css/chat-aidc.css) and replaces any expanded chat card there
+function openDrawer(type,id){window.EEOChat?.closeDock?.();ui.drawer={type,id};ui.reject=null;document.body.classList.add('has-drawer');renderDrawer()}
 function closeDrawer(){
+  ui.calSel=null;document.querySelectorAll('.cg-span.sel').forEach(x=>x.classList.remove('sel'));
   const r=$('#drawer-root');ui.drawer=null;document.body.classList.remove('has-drawer');
   if(!r.querySelector('.drawer')) return;
   r.classList.add('closing');setTimeout(()=>{r.innerHTML='';r.classList.remove('closing')},230);
@@ -763,7 +836,7 @@ function kgSVG(d,grow){
    Modals: report, KG build, dialogs, new skill
    ===================================================================== */
 function mwrap(inner,cls='',closeAct='closeModal'){return `<div class="mwrap"><div class="scrim" data-act="${closeAct}"></div><div class="modal ${cls}">${inner}</div></div>`}
-function closeModal(){$('#modal-root').innerHTML='';B=null}
+function closeModal(){$('#modal-root').innerHTML='';B=null;ui.kpiOv=null}
 function closeDialog(){$('#dialog-root').innerHTML=''}
 function chartSVG(c){
   const W0=640,H=190,p=30,n=c.values.length,max=Math.max(...c.values)*1.12,min=c.type==='line'?Math.min(...c.values)*.94:0;
@@ -800,7 +873,7 @@ function confirmDialog(title,text,okLabel,onOk,danger=true){
 function openKgPicker(){
   const D=cur();
   $('#dialog-root').innerHTML=mwrap(`<div class="m-head"><div class="dr-id"><div class="dr-kicker">新建设备知识图谱</div><div class="dr-title">选择设备</div><div class="dr-sub">每类设备仅可创建一个知识图谱。已创建的设备不可重复选择。</div></div>${closeBtn('closeDialog')}</div>
-  <div class="m-body">${DEV_GROUPS.map(g=>`<div class="kg-group"><div class="kg-group-h"><b>${g.g}</b></div><div class="kb-grid">${g.items.map(d=>KGS[d]?`<div class="kb-card" style="opacity:.45;cursor:not-allowed;min-height:190px"><span class="kb-media" style="height:90px">${devImg(d)}</span><span class="kb-name">${esc(DEV[d].n)}</span><span class="kb-stat">已有图谱</span></div>`:`<button class="kb-card" style="min-height:190px" data-act="buildKg" data-arg="${d}"><span class="kb-media" style="height:90px">${devImg(d)}</span><span class="kb-name">${esc(DEV[d].n)}</span><span class="kb-stat">${D.devCount[d]?`本场景 ${D.devCount[d]} 台在线`:'本场景未接入'}</span></button>`).join('')}</div></div>`).join('')}</div>`,'','closeDialog');
+  <div class="m-body"><div class="kb-grid">${DEV_ORDER.map(d=>KGS[d]?`<div class="kb-card" style="opacity:.45;cursor:not-allowed;min-height:190px"><span class="kb-media" style="height:90px">${devImg(d)}</span><span class="kb-name">${esc(DEV[d].n)}</span><span class="kb-stat">已有图谱</span></div>`:`<button class="kb-card" style="min-height:190px" data-act="buildKg" data-arg="${d}"><span class="kb-media" style="height:90px">${devImg(d)}</span><span class="kb-name">${esc(DEV[d].n)}</span><span class="kb-stat">${D.devCount[d]?`本场景 ${D.devCount[d]} 台在线`:'本场景未接入'}</span></button>`).join('')}</div></div>`,'','closeDialog');
 }
 let kgBuild=null;
 function openKgBuild(d,onDone){
@@ -838,7 +911,7 @@ function openNewSkill(){
     <label class="fld"><span>能力描述</span><textarea id="ns-desc" placeholder="这个 Skill 做什么、输入什么、输出什么"></textarea></label>
     <div class="fld"><span>类别</span><div class="seg" id="ns-cat"><button class="on" data-act="nsCat" data-arg="common">通用（跨场景复用）</button><button data-act="nsCat" data-arg="${ui.scn}">${ui.scn==='semi'?'SEMI':'AIDC'} 专业</button></div></div>
     <div class="fld"><span>图标</span><div class="chips" id="ns-icons">${icons.map((i,k)=>`<button class="chip ${k?'':'on'}" data-act="nsIcon" data-arg="${i}"><i class="ph ph-${i}" style="font-size:16px"></i></button>`).join('')}</div></div>
-    <label class="fld"><span>接入方式</span><select id="ns-way"><option>复用已有专业能力（接口调用）</option><option>模拟接口（演示数据）</option><option>业务工具 Action ID</option></select></label>
+    <label class="fld"><span>接入方式</span><select id="ns-way"><option>复用已有专业能力（接口调用）</option><option>模拟接口</option><option>业务工具 Action ID</option></select></label>
   </div>
   <div class="m-foot"><span class="grow"></span><button class="btn btn-ghost" data-act="closeDialog">取消</button><button class="btn btn-primary" data-act="nsCreate"><i class="ph-bold ph-plus"></i>创建 Skill</button></div>`,'small','closeDialog');
 }
@@ -1163,12 +1236,16 @@ function retryTask(id){
    Events
    ===================================================================== */
 const A={
-  tab:a=>{ui.tab=a;closeDrawer();render();window.scrollTo({top:0})},
-  scn:a=>{if(ui.scn===a)return;ui.scn=a;ui.focusTask=null;closeDrawer();render();toast(`已切换到 ${DATA[a].label}`,'cyan','swap');scnChanged()},
+  tab:a=>{if(a==='studio'&&ui.tab==='studio')ui.main='tasks';ui.tab=a;closeDrawer();render();window.scrollTo({top:0})},
+  scn:a=>{closePicks();if(ui.scn===a)return;ui.scn=a;ui.focusTask=null;closeDrawer();render();toast(`已切换到 ${DATA[a].label}`,'cyan','swap');scnChanged()},
   theme:()=>toggleTheme(),
+  pick:a=>{const was=ui.pick===a;closePicks();if(was)return;ui.pick=a;document.querySelector(`.as .pick[data-pick="${a}"]`)?.classList.add('open')},
+  persona:a=>setPersona(a),
   main:a=>{ui.tab='studio';ui.main=a;render();window.scrollTo({top:0})},
   gotoCalendar:()=>{ui.tab='studio';ui.main='tasks';ui.taskView='calendar';render();window.scrollTo({top:0})},
   focusTask:a=>{ui.focusTask=a;render(true)},
+  kpiOv:a=>{ui.kpiOv=a;renderKpiOv()},
+  ovGo:a=>{const [k,id]=a.split(':');closeModal();if(k==='task'||k==='worker')openDrawer(k,id);else if(k==='main')A.main(id)},
   openWorker:a=>openDrawer('worker',a),openTask:a=>openDrawer('task',a),openSkill:a=>openDrawer('skill',a),openKg:a=>openDrawer('kg',a),
   openOutput:a=>openOutput(a),closeDrawer,closeModal,closeDialog,
   newWorker:()=>{closeDrawer();openWorkerBuilder()},editWorker:a=>{closeDrawer();openWorkerBuilder({edit:a})},
@@ -1201,7 +1278,7 @@ const A={
   kgSrc:a=>{kgBuild.src[a]=!kgBuild.src[a];renderKgBuild()},
   kgStart:()=>{if(!Object.values(kgBuild.src).some(Boolean)){toast('请至少选择一类知识素材','orange','warning');return}kgAdvance()},
   kgDone:()=>{const {d,onDone}=kgBuild;kgBuild=null;closeDialog();toast(`「${esc(kgName(d))}」构建完成`);if(onDone)onDone(d);else{ui.tab='studio';ui.main='kg';highlight(d);render()}},
-  exportOut:()=>toast('已导出 PDF（演示）','cyan','download-simple'),
+  exportOut:()=>toast('已导出 PDF','cyan','download-simple'),
   repush:a=>{const o=cur().outputs.find(x=>x.id===a);toast(`已再次推送至 ${esc(o.recipients.join('、'))}`,'green','paper-plane-tilt')},
   /* builder */
   bSend:()=>{const el=$('#binput');bSend(el.value);el.value=''},
@@ -1237,7 +1314,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.dataset.input==='wq'){ui.wq=t.value;$('#wgrid').innerHTML=workerGrid();return}
+  if(t.dataset.input==='wq'){ui.wq=t.value;$('#wgrid').innerHTML=workerGrid();fitTagRows($('#wgrid'));return}
   if(t.dataset.bind&&B){B.draft[t.dataset.bind]=t.value;if(B.kind==='worker'){B.tested=false}renderFoot()}
 });
 document.addEventListener('change',e=>{
@@ -1258,16 +1335,59 @@ document.addEventListener('keydown',e=>{
 function toggleTheme(){
   const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
   document.documentElement.dataset.theme=t;localStorage.setItem('agentStudioTheme',t);
-  $('#theme-ic').className='ph ph-'+(t==='dark'?'moon-stars':'sun');
 }
 /* =====================================================================
    Bridge with the AI 助手 (js/chat.js) — one system, shared state
    ===================================================================== */
-// The AI 助手 follows the header SEMI / AIDC toggle
+// The AI 助手 follows the 场景 dropdown (SEMI / AIDC)
 const scnChanged=()=>window.dispatchEvent(new CustomEvent('as:scn',{detail:{scn:ui.scn}}));
+/* Demo roles (角色 dropdown on the 工作台) — SEMI has two journeys (SEMI 场景详细设计 V0.5):
+   厂务经理 (经理助理 · 晨报 / 报表 / 隐患) and 电课经理 (配置电课值班工程师 · 电压暂降排查).
+   Switching tells the AI 助手 to swap its SEMI scenario (as:persona). */
+const PERSONAS={semi:[['mgr','厂务经理','经理助理 · 晨报、能评报表、隐患复查'],['elec','电课经理','电课值班工程师 · 配置与电压暂降排查']]};
+/* Persona headshots, cropped from the SEMI storyline slide (ref kickoff deck, page 9). AIDC has none: person icon. */
+const PERSONA_AV={mgr:'assets/personas/semi-mgr.jpg',elec:'assets/personas/semi-elec.jpg'};
+const roleAv=(k,name,cls)=>PERSONA_AV[k]?`<span class="${cls} av-photo"><img src="${PERSONA_AV[k]}" alt="${esc(name)}"></span>`:`<span class="${cls} t-role"><i class="ph-fill ph-user"></i></span>`;
+/* 工作台 bottom row: 场景 and 角色 dropdowns (menus open upward). */
+const SCN_SHORT={semi:'电子厂房',aidc:'数据中心'};
+const SCN_IC={semi:['cpu','green'],aidc:['hard-drives','cyan']};
+const scnIc=(k,cls='mm-av')=>`<span class="${cls} t-${SCN_IC[k][1]}"><i class="ph-fill ph-${SCN_IC[k][0]}"></i></span>`;
+const pickItem=(act,arg,on,av,title,sub)=>`<button class="mm-item ${on?'on':''}" role="menuitemradio" aria-checked="${on}" data-act="${act}" data-arg="${arg}">${av}<span><b>${title}</b><small>${sub}</small></span>${on?'<i class="ph-bold ph-check"></i>':''}</button>`;
+const scnMenu=()=>`<div class="mm-h">切换业务场景</div>`+['semi','aidc'].map(k=>pickItem('scn',k,ui.scn===k,scnIc(k),SCN_SHORT[k],DATA[k].label)).join('');
+function roleMenu(D){
+  const roles=PERSONAS[ui.scn];
+  return `<div class="mm-h">切换角色</div>`+(roles?roles.map(([k,l,d])=>pickItem('persona',k,ui.persona===k,roleAv(k,l,'mm-av'),l,d)).join('')
+    :`<div class="mm-item on"><span class="mm-av">${D.user[0]}</span><span><b>${D.user}</b><small>${SCN_SHORT[ui.scn]}场景的角色</small></span><i class="ph-bold ph-check"></i></div>`);
+}
+// 场景 / 角色 pills in the header (menus open downward, right-aligned)
+function headPickers(D){
+  const pick=(key,label,value,menu,icon='',single=false)=>`<div class="pick ${ui.pick===key?'open':''} ${single?'single':''}" data-pick="${key}"><button class="pick-btn" data-act="pick" data-arg="${key}" aria-haspopup="menu"><span class="pick-k">${label}：</span>${icon}<b>${value}</b><i class="ph-bold ph-caret-down"></i></button><div class="pick-menu" role="menu">${menu}</div></div>`;
+  return pick('scn','场景',SCN_SHORT[ui.scn],scnMenu(),scnIc(ui.scn,'pick-ic'))+pick('role','角色',D.user,roleMenu(D),'',singleRole());
+}
+/* Greeting row: the role and the scene are dashed-underlined dropdown triggers
+   (same menus as the 场景 / 角色 row; these open downward under the label). */
+// A scene with only one role (AIDC) shows no dropdown arrow on the role
+const singleRole=()=>!(PERSONAS[ui.scn]?.length>1);
+function greetPick(key,icon,text,menu,title,single=false){
+  return `<span class="pick gpick ${ui.pick===key?'open':''} ${single?'single':''}" data-pick="${key}"><button class="gpick-btn" data-act="pick" data-arg="${key}" aria-haspopup="menu" title="${title}">${icon}<span class="gpick-t">${text}</span><i class="ph-fill ph-caret-down gpick-caret" aria-hidden="true"></i></button><div class="pick-menu" role="menu">${menu}</div></span>`;
+}
+// Open state lives in ui.pick so the periodic re-render (running tasks) keeps a menu open
+function closePicks(){ui.pick=null;document.querySelectorAll('.as .pick.open').forEach(p=>p.classList.remove('open'))}
+function setPersona(k){
+  closePicks();
+  if(ui.persona===k)return;
+  ui.persona=k;DATA.semi.user=PERSONAS.semi.find(p=>p[0]===k)[1];
+  render(true);
+  toast(`已切换角色：${esc(DATA.semi.user)}`,'cyan','user-switch');
+  window.dispatchEvent(new CustomEvent('as:persona',{detail:{persona:k}}));
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.pick'))closePicks()});
 window.AgentStudio={
   toast,toggleTheme,
   scn:()=>ui.scn,
+  persona:()=>ui.persona,
+  openOutput(id){if(ui.scn!=='semi'&&!DATA[ui.scn].outputs.some(o=>o.id===id)){ui.scn='semi';ui.focusTask=null;render();scnChanged()}openOutput(id)},
+  closeDrawer:()=>closeDrawer(),
   openWorker(id,scn='semi'){const sw=ui.scn!==scn;if(sw){ui.scn=scn;ui.focusTask=null}ui.tab='studio';render();openDrawer('worker',id);if(sw)scnChanged()},
   hasOverlay:()=>!!document.querySelector('#drawer-root .drawer, #modal-root .mwrap, #dialog-root .mwrap')
 };
@@ -1294,13 +1414,33 @@ window.addEventListener('eeo:event',e=>{
     log(D,'sw6',`能评用电量报表已发送至 ${ev.to||'能源管理组'}`,'green');
   }
   if(ev.type==='hazard-notified') log(D,'sw6','隐患复查完成：已通知 2 位责任人跟进 H-03 / H-04','orange');
-  if(ev.type==='evening-brief') log(D,'sw6','推送今日晚报汇总，明日计划已预排','green');
   if(ev.type==='plan-confirmed') log(D,'user','厂务经理确认明日计划','gold');
+  // 电课经理 · 场景 3 / 4 (js/chat-semi-elec.js)
+  if(ev.type==='elec-worker-published'&&!D.workers.some(w=>w.id==='sw7')){
+    D.workers.splice(1,0,{id:'sw7',name:'电课值班工程师',role:'7×24 值守 110kV 变电站与 Fab 配电系统，电压暂降自动排查并出具双报告',icon:'lightning',color:'cyan',
+      skills:['m-alarm','m-soe','m-wave','m-trace','m-relate','m-econ','s-report','s-push'],kgs:['ion9000','p7','busway'],res:['sr1','sr3','sr6','sr8','sr10'],
+      duties:['7×24 监测 28 个 PQ 监测点与电压暂降告警','多点告警聚合并自动发起故障溯源','评估设备、生产与经济影响','生成技术分析报告与经济损失报告，复核后推送'],
+      perms:{read:1,report:1,page:1,order:0,control:0},scope:['110kV 变电站','Fab1','Fab2','CUB 动力站'],
+      rules:{confirm:true,escalate:true,hours:'7×24 全天候',notify:['电课经理']},done:0,rate:'—',enabled:true});
+    // the published worker takes over the voltage-sag task (same worker ID as scene 4)
+    D.tasks.filter(t=>t.id==='st1').forEach(t=>t.steps.forEach(s=>{if(s.w==='sw1')s.w='sw7'}));
+    log(D,'sw7',`电课经理发布上岗（${ev.wid||'DW-ELEC-01'}）· 7×24 值守，${ev.escalate||30} 分钟未定位来源升级厂务经理`,'green');
+    highlight('sw7');
+  }
+  if(ev.type==='elec-sag-triggered') log(D,'sw7','电压暂降告警触发：3 个 PQ 监测点告警已聚合，创建分析任务 T-SAG-0942','orange');
+  if(ev.type==='elec-sag-traced') log(D,'sw7','溯源完成：暂降源为上游 220kV 变电站（外部电网），置信度 92%','green');
+  if(ev.type==='elec-sag-impact') log(D,'sw7','影响评估完成：Fab2 光刻区停机 46 分钟，经济损失约 ¥38.6 万','green');
+  if(ev.type==='elec-sag-reported') log(D,'sw7','技术分析报告与经济损失报告已生成，等待电课经理复核','orange');
+  if(ev.type==='elec-sag-pushed'){
+    const t=D.tasks.find(x=>x.id==='st1');
+    log(D,'user','电课经理复核并推送电压暂降分析报告','gold');
+    if(t&&t.status==='confirm'){const s=t.steps.find(x=>x.st==='confirm');if(s)s.st='done';t.gateChk=[];finishTask(D,t,true)}
+  }
   if(ui.scn==='semi') render(true);
 });
 
 (function init(){
   const t=localStorage.getItem('agentStudioTheme')||'dark';
-  document.documentElement.dataset.theme=t;$('#theme-ic').className='ph ph-'+(t==='dark'?'moon-stars':'sun');
+  document.documentElement.dataset.theme=t;
   render();
 })();

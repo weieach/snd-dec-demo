@@ -117,10 +117,13 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 18px;
-  --chat-w: 468px;
   --font: "微软雅黑", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
 }
 [hidden] { display: none !important; }
+/* Chat panel width. On body (not .eeo) so the slot to its left — the card
+   dock and Agent Studio's detail drawer — can be sized from it too. */
+body { --chat-w-default: 468px; --chat-w-wide: min(780px, calc(100vw - 140px)); --chat-w: var(--chat-w-default); }
+body.eeo-chat-wide { --chat-w: var(--chat-w-wide); }
 .eeo button { font-family: inherit; cursor: pointer; }
 /* ==========================================================
    Host page placeholder
@@ -144,36 +147,6 @@
   opacity: 0.7;
 }
 .eeo .host-note { position: relative; color: var(--text-dim); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.12em; }
-/* ==========================================================
-   Presenter bar
-   ========================================================== */
-.eeo .presenter {
-  position: fixed; left: 20px; bottom: 20px; z-index: 40;
-  display: flex; align-items: center; gap: 6px;
-  padding: 6px 8px 6px 14px; border-radius: 999px;
-  background: var(--panel-shell); border: 1px solid var(--line);
-  backdrop-filter: blur(14px); box-shadow: var(--shadow-card);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.eeo .presenter.is-hidden { opacity: 0; transform: translateY(12px); pointer-events: none; }
-.eeo .presenter-kicker { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.12em; color: var(--text-dim); margin-right: 4px; }
-.eeo .pbeat {
-  display: inline-flex; align-items: baseline; gap: 5px;
-  padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--surface-1); color: var(--text-secondary);
-  font-size: 0.72rem; font-weight: 800; transition: all 0.16s ease;
-}
-.eeo .pbeat b { font-weight: 900; color: var(--text-title); font-variant-numeric: tabular-nums; }
-.eeo .pbeat:hover { transform: translateY(-1px); border-color: var(--border-mid); color: var(--text-title); }
-.eeo .pbeat.is-done { border-color: rgba(61, 205, 88, 0.35); background: var(--green-soft); }
-.eeo .pbeat.is-done b { color: var(--green); }
-.eeo .presenter-sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
-.eeo .picon {
-  width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--surface-1); color: var(--text-secondary); display: grid; place-items: center;
-  transition: all 0.16s ease;
-}
-.eeo .picon:hover { color: var(--text-title); transform: translateY(-1px); }
 /* ==========================================================
    FAB + peek
    ========================================================== */
@@ -203,7 +176,7 @@
   display: grid; place-items: center; border: 2px solid var(--bg-top);
 }
 .eeo .fab-peek {
-  position: fixed; right: 100px; bottom: 36px; z-index: 49; width: 300px;
+  position: fixed; right: 100px; bottom: 20px; z-index: 49; width: 300px; /* bottom edge lines up with Agent Studio's bottom bar (.bnav bottom:20px) */
   display: flex; gap: 10px; align-items: flex-start;
   padding: 12px 34px 12px 12px; border-radius: var(--radius-lg);
   background: var(--panel-shell); border: 1px solid rgba(61, 205, 88, 0.3);
@@ -236,7 +209,6 @@
 .eeo .chat[hidden] { display: none; }
 .eeo .chat.is-entering { animation: eeo-chatIn 0.42s var(--ease-out) both; }
 .eeo .chat.is-leaving { animation: eeo-chatOut 0.28s var(--ease-in) both; }
-.eeo .chat.is-wide { --chat-w: min(780px, calc(100vw - 140px)); }
 @keyframes eeo-chatIn { from { opacity: 0; transform: translateY(14px) scale(0.97); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes eeo-chatOut { to { opacity: 0; transform: translateY(10px) scale(0.98); } }
 .eeo .chat-head {
@@ -580,7 +552,6 @@
 .eeo .composer textarea::placeholder { color: var(--text-dim); }
 .eeo .composer-bar { display: flex; justify-content: space-between; align-items: center; }
 .eeo .composer-left { display: flex; align-items: center; gap: 2px; }
-.eeo .composer-hint { font-size: 0.62rem; font-weight: 700; color: var(--text-dim); margin-left: 6px; }
 .eeo .send-btn {
   width: 34px; height: 34px; border-radius: 999px; border: none; display: grid; place-items: center;
   background: var(--accent-green-gradient); color: var(--accent-green-on); font-size: 16px; transition: all 0.16s ease;
@@ -602,7 +573,6 @@
 @keyframes eeo-toastOut { to { opacity: 0; transform: translate(-50%, -10px); } }
 @media (max-width: 640px) {
 .eeo .chat { right: 8px; left: 8px; width: auto; bottom: 92px; }
-.eeo .presenter { display: none; }
 .eeo .fab { right: 16px; bottom: 16px; }
 
 }
@@ -615,12 +585,11 @@
 
 /* ---------- Layering on top of Agent Studio ----------
    Above the Studio drawer (60/61), below its modals (70) and dialogs (90). */
-.eeo .presenter { z-index: 55; }
 .eeo .chat { z-index: 66; }
 .eeo .fab-peek { z-index: 66; }
 .eeo .fab { z-index: 67; }
-/* While a Studio detail drawer is open, park the assistant to its left */
-body.has-drawer .eeo .fab { right: calc(min(520px, 100vw - 24px) + 28px); }
-body.has-drawer .eeo .fab-peek { right: calc(min(520px, 100vw - 24px) + 100px); }
-body.has-drawer .eeo .chat { right: calc(min(520px, 100vw - 24px) + 28px); }
+/* Chat closed + Studio drawer open (drawer at the right edge): park the FAB to its left.
+   With the chat open, the drawer docks left of the chat instead (css/chat-aidc.css). */
+body.has-drawer:not(.eeo-chat-open) .eeo .fab { right: calc(min(520px, 100vw - 24px) + 28px); }
+body.has-drawer:not(.eeo-chat-open) .eeo .fab-peek { right: calc(min(520px, 100vw - 24px) + 100px); }
 .eeo .fab, .eeo .chat, .eeo .fab-peek { transition: right 0.32s var(--ease-out), width 0.32s var(--ease-out), transform 0.2s var(--ease-spring), box-shadow 0.2s ease; }

@@ -5,7 +5,7 @@
    Runs on top of Agent Studio (js/agent-studio.js): shares its theme and
    toasts via window.AgentStudio, and reports actions back through the
    `eeo:event` window event so they appear in the Studio feed and outputs.
-   SEMI beats: 0 晨报推送 · 1 领导汇报要点 · 2 能评电量报表 · 3 隐患整改复查 · 4 晚报汇总
+   SEMI flow: 0 晨报推送 · 1 领导汇报要点 · 2 能评电量报表 · 3 隐患整改复查 · 4 晚报汇总
    Each scenario owns its own state + thread; switching stashes the other.
    界面与数据为演示示意，非实际运行数据
    ========================================================== */
@@ -66,6 +66,9 @@
   const SCENARIOS = {};        // id -> scenario module (greet, chips, route, beats, actions…)
   const stash = {};            // id -> { S, nodes } for the scenario not on screen
   const SC = () => SCENARIOS[SCN];
+  // SEMI has two personas (Agent Studio user chip): 厂务经理 → 'semi', 电课经理 → 'semi-elec'
+  let semiPersona = 'semi';
+  const scnFor = (scn) => (scn === 'semi' ? semiPersona : scn);
 
   // ---------- DOM ----------
   const $ = (id) => document.getElementById(id);
@@ -96,6 +99,7 @@
   function openChat() {
     if (S.open) return;
     S.open = true;
+    document.body.classList.add('eeo-chat-open');
     chat.hidden = false;
     chat.classList.remove('is-leaving'); chat.classList.add('is-entering');
     fab.classList.add('is-open'); fab.setAttribute('aria-expanded', 'true');
@@ -108,6 +112,8 @@
   function closeChat() {
     if (!S.open) return;
     S.open = false;
+    document.body.classList.remove('eeo-chat-open');
+    closeDock();
     chat.classList.add('is-leaving');
     fab.classList.remove('is-open'); fab.setAttribute('aria-expanded', 'false');
     closePopover();
@@ -150,6 +156,7 @@
     const n = typeof node === 'string' ? html(node) : node;
     body.appendChild(n); scrollTo(n);
     mountCharts(n);
+    markExpandable(n);
     return n;
   }
   async function typing(body, ms, id) {
@@ -249,13 +256,10 @@
   function renderChips() {
     const c = SC().chips();
     chipsEl.innerHTML = c.map((x, i) => `<button class="chip ${i === 0 ? 'next' : ''}" data-action="${x[2]}"><i class="ph ${x[1]}"></i>${x[0]}</button>`).join('');
-    document.querySelectorAll('.pbeat').forEach((b) => b.classList.toggle('is-done', !!S.beats[+b.dataset.beat]));
   }
-  // Presenter beats + header copy come from the active scenario
+  // Header copy + composer placeholder come from the active scenario
   function renderChrome() {
     const sc = SC();
-    $('pbeats').innerHTML = sc.beats.map((b, i) => `<button class="pbeat" data-beat="${i}"><b>${b[0]}</b>${b[1]}</button>`).join('');
-    $('presenterKicker').textContent = sc.kicker;
     $('chatAgent').textContent = sc.agentLine;
     input.placeholder = sc.placeholder;
     renderChips(); renderTodos();
@@ -363,7 +367,7 @@
           <button class="btn btn-primary" data-action="ask2"><i class="ph-bold ph-chart-bar"></i>生成能评报表</button>
           <button class="btn btn-secondary" data-action="ask3"><i class="ph-bold ph-shield-check"></i>检查隐患整改</button>
           <button class="btn btn-ghost" data-action="subscribe" ${S.subscribed ? 'disabled' : ''}><i class="ph-bold ph-bell-ringing"></i>${S.subscribed ? '已订阅日终汇总' : '订阅日终汇总'}</button>
-          <span class="card-note">界面与数据为演示示意</span>
+          
         </div>
       </div>`);
     renderTodos();
@@ -429,7 +433,7 @@
             <button class="btn btn-primary" data-action="cockpit"><i class="ph-bold ph-cube"></i>在 3D 驾驶舱中打开</button>
             <button class="btn btn-ghost" data-action="dashboard"><i class="ph-bold ph-squares-four"></i>运营看板</button>
             <button class="btn btn-ghost" data-action="copy-brief"><i class="ph-bold ph-copy"></i>复制提纲</button>
-            <span class="card-note">指标为演示示意</span>
+            
           </div>
         </div>`);
       emit('brief-ready');
@@ -500,7 +504,7 @@
             <button class="btn btn-ghost" data-action="download" data-file="11月分科室用电量报表.xlsx"><i class="ph-bold ph-microsoft-excel-logo"></i>下载 Excel</button>
             <button class="btn btn-ghost" data-action="download" data-file="11月分科室用电量报表.pdf"><i class="ph-bold ph-file-pdf"></i>下载 PDF</button>
             <button class="btn btn-primary" data-action="mail"><i class="ph-bold ph-envelope-simple"></i>邮件发送</button>
-            <span class="card-note">演示示意数据</span>
+            
           </div>
         </div>`);
     });
@@ -647,7 +651,7 @@
           </div>
           <div class="card-foot">
             <button class="btn btn-primary" data-action="notify"><i class="ph-bold ph-bell-ringing"></i>通知责任人跟进</button>
-            <span class="card-note">照片为演示占位</span>
+            
           </div>
         </div>`);
       await stream(body, 'H-04 工单显示已处理，但缺少清理后照片与现场复核记录，按规则判定为**证据不足 · 待核查**，不视为已整改。', id);
@@ -706,13 +710,8 @@
   }
 
   // ==========================================================
-  // Beat 4 · 17:20 晚报汇总（经理助理主动推送）
+  // Beat 4 · 17:20 晚报汇总（chip「预览今日晚报汇总」）
   // ==========================================================
-  function pushEvening() {
-    setClock('17:20');
-    push('经理助理 · 17:20', '今日晚报汇总已生成，明日计划已预排。', () => run((id) => renderEvening(id, true)));
-    emit('evening-brief');
-  }
   async function renderEvening(id, proactive) {
     if (!S.beats[0]) { S.beats[0] = true; renderTodos(); }
     S.beats[4] = true;
@@ -763,7 +762,7 @@
         <div class="card-foot">
           <button class="btn btn-primary" data-action="confirm-plan"><i class="ph-bold ph-check"></i>确认明日计划</button>
           <button class="btn btn-ghost" data-action="adjust-plan"><i class="ph-bold ph-sliders-horizontal"></i>调整</button>
-          <span class="card-note">界面与数据为演示示意</span>
+          
         </div>
       </div>`);
   }
@@ -782,7 +781,7 @@
     run(async (id) => {
       const body = aiMsg('EEO AI Chat');
       await typing(body, 500, id);
-      await stream(body, '这个问题暂不在演示环境的授权范围内。你可以试试：生成用电量报表、检查隐患整改、准备领导汇报要点，或查看今日待办。', id);
+      await stream(body, '这个问题暂不在我的授权范围内。你可以试试：生成用电量报表、检查隐患整改、准备领导汇报要点，或查看今日待办。', id);
     });
   }
 
@@ -910,6 +909,98 @@
     });
   }
 
+  // ==========================================================
+  // Docked expanded view: click a result card → it opens in a panel
+  // docked to the left of the chat. The panel shows a live clone: it
+  // re-renders when the source card changes, and its buttons act on the
+  // source card, so both views stay in step.
+  // ==========================================================
+  const eeoRoot = $('eeo'), dock = $('dock'), dockBody = $('dockBody');
+  let docked = null, dockMO = null, dockTimer = 0;
+  // Result cards only: not human-in-the-loop prompts or bare action cards
+  const isExpandable = (c) => !!c.closest('#thread') && !!c.querySelector(':scope > .card-body')
+    && !c.matches('[data-await]') && !c.querySelector('.card-kicker .ph-hand-pointing');
+  function markExpandable(n) {
+    const list = n.matches?.('.card') ? [n] : [...(n.querySelectorAll?.('.card') || [])];
+    list.forEach((c) => {
+      if (c.classList.contains('is-expandable') || !isExpandable(c)) return;
+      c.classList.add('is-expandable');
+      const head = c.querySelector(':scope > .card-head');
+      if (!head) return;
+      const end = html('<div class="card-head-end"></div>');
+      const pill = head.querySelector(':scope > .pill');
+      if (pill) end.appendChild(pill);
+      end.insertAdjacentHTML('beforeend', '<button class="card-expand" data-action="dock" title="展开查看" aria-label="在侧边面板中展开"><i class="ph-bold ph-arrows-out-simple"></i></button>');
+      head.appendChild(end);
+    });
+  }
+  const srcButtons = () => [...docked.querySelectorAll('[data-action]:not(.card-expand)')];
+  function renderDock(first) {
+    if (!docked) return;
+    const top = first ? 0 : dockBody.scrollTop;
+    const clone = docked.cloneNode(true);
+    clone.classList.remove('is-docked', 'is-expandable', 'flash');
+    clone.classList.add('is-dock-clone');
+    if (!first) clone.classList.add('no-anim');
+    clone.querySelector('.card-expand')?.remove();
+    // Charts are drawn for their container: redraw at the dock's width
+    clone.querySelectorAll('[data-chart]').forEach((c) => { c.innerHTML = ''; delete c.dataset.drawn; delete c.dataset.w; });
+    dockBody.replaceChildren(clone);
+    $('dockKicker').innerHTML = docked.querySelector('.card-kicker')?.innerHTML || '';
+    $('dockTitle').textContent = docked.querySelector('.card-title')?.textContent || '详情';
+    mountCharts(clone);
+    dockBody.scrollTop = top;
+  }
+  function openDock(card) {
+    if (!card) return;
+    if (docked === card) { closeDock(); return; }
+    // The slot holds one panel: an open Studio drawer gives way to the card
+    if (document.body.classList.contains('has-drawer')) window.AgentStudio?.closeDrawer?.();
+    docked?.classList.remove('is-docked');
+    docked = card;
+    card.classList.add('is-docked');
+    renderDock(true);
+    dockMO?.disconnect();
+    dockMO = new MutationObserver((list) => {
+      // ignore chart redraws / tooltips inside the source card
+      const real = list.some((m) => { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; return el && !el.closest('[data-chart]'); });
+      if (!real) return;
+      clearTimeout(dockTimer);
+      dockTimer = setTimeout(() => renderDock(false), 120);
+    });
+    dockMO.observe(card, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
+    if (dock.hidden) {
+      dock.hidden = false;
+      dock.classList.remove('is-leaving'); dock.classList.add('is-entering');
+      setTimeout(() => dock.classList.remove('is-entering'), 420);
+    }
+    eeoRoot.classList.add('has-dock');
+  }
+  function closeDock() {
+    if (!docked && dock.hidden) return;
+    clearTimeout(dockTimer);
+    dockMO?.disconnect(); dockMO = null;
+    docked?.classList.remove('is-docked');
+    docked = null;
+    eeoRoot.classList.remove('has-dock');
+    dock.classList.add('is-leaving');
+    setTimeout(() => { if (!docked) { dock.hidden = true; dockBody.replaceChildren(); } dock.classList.remove('is-leaving'); }, 240);
+  }
+  function locateDocked() {
+    if (!docked) return;
+    thread.scrollTop += docked.getBoundingClientRect().top - thread.getBoundingClientRect().top - 10;
+    docked.classList.remove('flash'); void docked.offsetWidth; docked.classList.add('flash');
+  }
+  // Buttons in the clone act on the source card (same order, minus the expand button)
+  dockBody.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-action]');
+    if (!b || !docked) return;
+    e.stopPropagation();
+    const i = [...dockBody.querySelectorAll('[data-action]')].indexOf(b);
+    const src = srcButtons()[i];
+    if (src && !src.disabled) src.click();
+  });
+
   // ---------- Recognition chip popover ----------
   let popEl = null;
   function closePopover() { popEl?.remove(); popEl = null; }
@@ -919,7 +1010,7 @@
     let opts;
     if (key === 'period') opts = [['2026-11', '上月 · 完整自然月', 'period:2026-11'], ['2026-12', '本月至今', 'period-insufficient']];
     else if (key === 'to') opts = [['能源管理组', '默认', 'to:能源管理组'], ['能源管理组、厂长办公室', '增加抄报', 'to:能源管理组、厂长办公室']];
-    else { toast('该条件由能评模板固定（演示）', 'ph-lock-simple'); return; }
+    else { toast('该条件由能评模板固定', 'ph-lock-simple'); return; }
     const cur = key === 'period' ? S.report.period : S.report.to;
     popEl = html(`<div class="popover">${opts.map((o) => `<button data-action="pick" data-pick="${o[2]}" class="${o[0] === cur ? 'is-current' : ''}">${o[0]}<small>${o[0] === cur ? '当前' : o[1]}</small></button>`).join('')}</div>`);
     document.body.appendChild(popEl);
@@ -960,6 +1051,7 @@
   function freshFor(sc) { return { ...sc.fresh(), open: S.open, wide: S.wide }; }
   function reset() {
     runId++;
+    closeDock();
     S = freshFor(SC());
     thread.innerHTML = '';
     closePopover();
@@ -968,7 +1060,7 @@
     renderChrome();
     clearPush();
     input.value = '';
-    toast('演示已重置', 'ph-arrow-counter-clockwise');
+    toast('对话已重置', 'ph-arrow-counter-clockwise');
     SC().boot(900);
   }
 
@@ -977,6 +1069,7 @@
   function switchScenario(next) {
     if (next === SCN || !SCENARIOS[next]) return;
     runId++;
+    closeDock();
     closePopover();
     thread.querySelectorAll('.typing').forEach((n) => n.remove());
     thread.querySelectorAll('.is-streaming').forEach((n) => n.classList.remove('is-streaming'));
@@ -1016,10 +1109,10 @@
     cockpit: () => toast('已在宿主页面打开 3D 驾驶舱 · 厂区总览', 'ph-cube'),
     dashboard: () => toast('已打开厂务一体化运营看板', 'ph-squares-four'),
     'copy-brief': () => toast('汇报提纲已复制', 'ph-copy'),
-    download: (b) => toast(`已生成 ${b.dataset.file}（演示，未实际下载）`, 'ph-download-simple'),
+    download: (b) => toast(`已生成 ${b.dataset.file}`, 'ph-download-simple'),
     mail: () => (S.report.sent ? toast('报表已发送', 'ph-info') : mailConfirm()),
     'mail-send': (b) => mailSend(b),
-    'mail-edit': () => toast('演示：正文可在此直接编辑', 'ph-pencil-simple'),
+    'mail-edit': () => toast('正文可在此直接编辑', 'ph-pencil-simple'),
     'mail-cancel': (b) => { S.mailOpen = false; b.closest('.card').querySelectorAll('.card-foot .btn').forEach((x) => (x.disabled = true)); toast('已取消发送，报表保留为草稿', 'ph-info'); },
     evidence: () => showEvidence(),
     notify: () => notifyConfirm(),
@@ -1032,21 +1125,25 @@
     'adjust-plan': () => run(async (id) => {
       const body = aiMsg('经理助理');
       await typing(body, 450, id);
-      receipt(body, '可直接告诉我要调整的事项，例如“把明天 09:00 的复核改到 08:40”。演示环境中明日计划为预置内容。', 'info');
+      receipt(body, '可直接告诉我要调整的事项，例如“把明天 09:00 的复核改到 08:40”。', 'info');
     }),
-    expand: () => { S.wide = !S.wide; chat.classList.toggle('is-wide', S.wide); },
+    expand: () => { S.wide = !S.wide; chat.classList.toggle('is-wide', S.wide); document.body.classList.toggle('eeo-chat-wide', S.wide); },
+    dock: (b) => openDock(b.closest('.card')),
+    'dock-close': () => closeDock(),
+    'dock-locate': () => locateDocked(),
     reset: () => reset(),
     close: () => closeChat(),
-    studio: () => { closeChat(); window.AgentStudio?.openWorker(SC().studio, SCN); },
-    'presenter-hide': () => $('presenter').classList.add('is-hidden'),
-    attach: () => toast('演示环境：附件上传已模拟', 'ph-paperclip'),
-    voice: () => toast('演示环境：语音输入已模拟', 'ph-microphone'),
+    attach: () => toast('附件上传暂未开放', 'ph-paperclip'),
+    voice: () => toast('语音输入暂未开放', 'ph-microphone'),
     'peek-close': () => { $('fabPeek').hidden = true; },
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-action]');
     if (popEl && !e.target.closest('.popover') && !e.target.closest('[data-action="edit-chip"]')) closePopover();
     if (b) { e.stopPropagation(); (SC().actions?.[b.dataset.action] || ACTIONS[b.dataset.action])?.(b); return; }
+    // Clicking anywhere on a result card opens it in the docked panel
+    const card = e.target.closest('#thread .card.is-expandable');
+    if (card && !e.target.closest('input, label, summary, a, textarea')) { openDock(card); return; }
     if (e.target.closest('#fabPeek')) openChat();
   });
   fab.addEventListener('click', () => (S.open ? closeChat() : openChat()));
@@ -1054,34 +1151,21 @@
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   thread.addEventListener('scroll', closePopover);
 
-  // Presenter beats (rendered per scenario)
-  $('pbeats').addEventListener('click', (e) => {
-    const b = e.target.closest('.pbeat');
-    if (b) SC().beat(+b.dataset.beat);
-  });
-  function semiBeat(n) {
-    if (n === 0) { if (S.beats[0]) { openChat(); ask('查看今日厂务运行晨报'); } else { pushMorning(); } return; }
-    if (n === 4) { pushEvening(); return; }
-    if (S.pendingPush) clearPush();
-    if (!S.beats[0]) { S.beats[0] = true; renderTodos(); }
-    ask(PROMPTS[n]);
-  }
-
   document.addEventListener('keydown', (e) => {
     if (e.target.matches?.('textarea, input')) return;
-    if (e.key === 'h' || e.key === 'H') $('presenter').classList.toggle('is-hidden');
     // M (theme) is handled by Agent Studio
-    if (e.key === 'Escape') { closePopover(); if (!window.AgentStudio?.hasOverlay()) closeChat(); }
+    if (e.key === 'Escape') {
+      closePopover();
+      if (docked) { closeDock(); return; }
+      if (!window.AgentStudio?.hasOverlay()) closeChat();
+    }
   });
 
   // ---------- Scenarios ----------
   SCENARIOS.semi = {
-    kicker: 'AI 助手演示 · SEMI',
     agentLine: '经理助理在线',
-    placeholder: '描述你想查询或处理的厂务事项…（引导点选优先，也可自由输入）',
-    studio: 'sw6',
-    beats: [['08:20', '晨报'], ['09:30', '汇报'], ['10:30', '报表'], ['11:30', '隐患'], ['17:20', '晚报']],
-    fresh, greet: semiGreet, chips: semiChips, route: semiRoute, beat: semiBeat,
+    placeholder: '描述你想查询或处理的厂务事项…',
+    fresh, greet: semiGreet, chips: semiChips, route: semiRoute,
     boot: (ms) => setTimeout(() => { if (SCN === 'semi' && !S.beats[0] && !S.pendingPush) pushMorning(); }, ms),
   };
   // Other scenarios register a factory on window.EEOChatScenarios (loaded before this file)
@@ -1095,9 +1179,14 @@
   Object.entries(window.EEOChatScenarios || {}).forEach(([id, make]) => { SCENARIOS[id] = make(core); });
 
   // ---------- Boot ----------
-  window.EEOChat = { open: openChat, close: closeChat, scenario: () => SCN };
-  window.addEventListener('as:scn', (e) => switchScenario(e.detail?.scn));
-  const initial = window.AgentStudio?.scn?.();
+  window.EEOChat = { open: openChat, close: closeChat, closeDock, scenario: () => SCN };
+  window.addEventListener('as:scn', (e) => switchScenario(scnFor(e.detail?.scn)));
+  window.addEventListener('as:persona', (e) => {
+    semiPersona = e.detail?.persona === 'elec' && SCENARIOS['semi-elec'] ? 'semi-elec' : 'semi';
+    if (SCN.startsWith('semi')) switchScenario(semiPersona);
+  });
+  if (window.AgentStudio?.persona?.() === 'elec' && SCENARIOS['semi-elec']) semiPersona = 'semi-elec';
+  const initial = scnFor(window.AgentStudio?.scn?.());
   if (initial && SCENARIOS[initial]) { SCN = initial; S = SC().fresh(); }
   setClock(S.clock);
   renderChrome();

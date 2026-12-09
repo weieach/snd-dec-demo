@@ -4,8 +4,26 @@
     {
       "name": "chat-prototype",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "5178", "--directory", "prototype"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5178",
+        "--directory",
+        "prototype"
+      ],
       "port": 5178
+    },
+    {
+      "name": "chat-prototype-aidc",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5179",
+        "--directory",
+        "prototype"
+      ],
+      "port": 5179
     }
   ]
 }

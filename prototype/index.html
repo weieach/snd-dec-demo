@@ -10,48 +10,31 @@
 <link rel="stylesheet" href="css/agent-studio.css">
 <link rel="stylesheet" href="css/chat.css">
 <link rel="stylesheet" href="css/chat-aidc.css">
+<link rel="stylesheet" href="css/chat-semi-elec.css">
 </head>
 <body>
   <!-- ============ Agent Studio（js/agent-studio.js） ============ -->
   <div class="as" id="as">
   <header class="topbar">
-    <div class="brand">
+    <button class="brand" data-act="tab" data-arg="home" title="返回总览">
       <div class="brand-mark"><i class="ph-fill ph-cube"></i></div>
       <div class="brand-name">Agent Studio</div>
       <span class="brand-tag">Demo</span>
-    </div>
-    <nav class="tabs" aria-label="Agent Studio 导航">
-      <button class="tab" data-act="tab" data-arg="home">工作台</button>
-      <button class="tab" data-act="tab" data-arg="studio">团队与任务 <span class="cnt" id="c-tasks">0</span></button>
-    </nav>
-    <div class="top-right">
-      <div class="seg" id="scn-seg" aria-label="业务场景">
-        <button data-act="scn" data-arg="semi">SEMI 电子厂房</button>
-        <button data-act="scn" data-arg="aidc">AIDC 数据中心</button>
-      </div>
-      <button class="icon-btn" data-act="resetDemo" title="重置演示"><i class="ph ph-arrow-counter-clockwise"></i></button>
-      <button class="icon-btn" data-act="theme" title="切换明暗主题（M）"><i class="ph ph-moon-stars" id="theme-ic"></i></button>
-      <div class="me"><span id="me-ic">厂</span><em id="me-name" style="font-style:normal">厂长</em></div>
-    </div>
+    </button>
+    <div class="top-actions" id="top-actions"></div><!-- 工作台 only: 新建数字员工 / 新建任务 (render) -->
   </header>
   <main id="view"></main>
   <div id="drawer-root"></div>
   <div id="modal-root"></div>
   <div id="dialog-root"></div>
   <div id="toasts"></div>
+  <!-- 底部悬浮导航（触屏）：总览 | 工作区 → 任务 / Skills / 数字员工（js/agent-studio.js · renderBnav） -->
+  <div class="ws-shade" id="wsShade" hidden aria-hidden="true"></div><!-- 工作区: blurred fade band behind the nav bar + chat button; swallows taps -->
+  <nav class="bnav" id="bnav" aria-label="主导航"></nav>
   </div>
 
   <!-- ============ AI 助手：悬浮按钮 + 对话面板（js/chat.js） ============ -->
   <div class="eeo" id="eeo">
-    <!-- 演示控制条（按 H 隐藏） -->
-    <nav class="presenter" id="presenter" aria-label="AI 助手演示节点">
-      <span class="presenter-kicker" id="presenterKicker">AI 助手演示</span>
-      <span class="pbeats" id="pbeats"></span><!-- 由当前场景渲染（SEMI / AIDC） -->
-      <span class="presenter-sep"></span>
-      <button class="picon" data-action="reset" title="重置对话"><i class="ph ph-arrow-counter-clockwise"></i></button>
-      <button class="picon" data-action="presenter-hide" title="隐藏演示条（H）"><i class="ph ph-eye-slash"></i></button>
-    </nav>
-
     <!-- 推送气泡 -->
     <div class="fab-peek" id="fabPeek" role="status" hidden>
       <span class="peek-avatar"><i class="ph-fill ph-robot"></i></span>
@@ -79,7 +62,6 @@
           </div>
         </div>
         <div class="chat-tools">
-          <button class="icon-btn" data-action="studio" title="在 Agent Studio 中查看经理助理"><i class="ph ph-identification-badge"></i></button>
           <button class="icon-btn" data-action="expand" title="展开 / 收起"><i class="ph ph-arrows-out-simple"></i></button>
           <button class="icon-btn" data-action="reset" title="新对话"><i class="ph ph-note-pencil"></i></button>
           <button class="icon-btn" data-action="close" title="关闭"><i class="ph ph-x"></i></button>
@@ -99,21 +81,36 @@
       <div class="chips" id="chips"></div>
 
       <form class="composer" id="composer" autocomplete="off">
-        <textarea id="input" rows="2" placeholder="描述你想查询或处理的厂务事项…（引导点选优先，也可自由输入）"></textarea>
+        <textarea id="input" rows="2" placeholder="描述你想查询或处理的厂务事项…"></textarea>
         <div class="composer-bar">
           <div class="composer-left">
             <button type="button" class="icon-btn sm" data-action="attach" title="附件"><i class="ph ph-paperclip"></i></button>
             <button type="button" class="icon-btn sm" data-action="voice" title="语音"><i class="ph ph-microphone"></i></button>
-            <span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
           </div>
           <button type="submit" class="send-btn" id="sendBtn" aria-label="发送"><i class="ph-fill ph-paper-plane-tilt"></i></button>
         </div>
       </form>
     </section>
+
+    <!-- 停靠面板：点击对话中的成果卡片，在此展开查看（与原卡片实时同步） -->
+    <aside class="dock" id="dock" aria-label="卡片展开视图" hidden>
+      <header class="dock-head">
+        <div class="dock-id">
+          <div class="dock-kicker" id="dockKicker"></div>
+          <div class="dock-title" id="dockTitle"></div>
+        </div>
+        <div class="chat-tools">
+          <button class="icon-btn" data-action="dock-locate" title="在对话中定位"><i class="ph ph-crosshair-simple"></i></button>
+          <button class="icon-btn" data-action="dock-close" title="收起（Esc）"><i class="ph ph-x"></i></button>
+        </div>
+      </header>
+      <div class="dock-body" id="dockBody"></div>
+    </aside>
   </div>
 
 <script src="js/agent-studio.js"></script>
 <script src="js/chat-aidc.js"></script>
+<script src="js/chat-semi-elec.js"></script>
 <script src="js/chat.js"></script>
 </body>
 </html>

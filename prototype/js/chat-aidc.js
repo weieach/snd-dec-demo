@@ -158,7 +158,7 @@
       run(async (id) => {
         const body = aiMsg('EEO AI 助手');
         await typing(body, 450, id);
-        await stream(body, msg || '这个问题暂不在演示环境的授权范围内。你可以试试：新建数据中心驾驶舱、评估 R304 机房扩容、查看 INC-001 液冷异常，或询问 UPS 电池健康风险。', id);
+        await stream(body, msg || '这个问题暂不在我的授权范围内。你可以试试：新建数据中心驾驶舱、评估 R304 机房扩容、查看 INC-001 液冷异常，或询问 UPS 电池健康风险。', id);
       });
     }
 
@@ -221,7 +221,7 @@
           ],
         }, id);
         S.style = ['数据可视化场景', '模型简化场景'][st];
-        toast('主页面：开始分阶段加载预置 3D 模型（演示）', 'ph-cube');
+        toast('主页面：开始分阶段加载预置 3D 模型', 'ph-cube');
         await stage(body, '04', '空间建模与设备映射', '场景构建师', [
           '提取园区空间结构……',
           '✓ 已建立「园区 → 建筑 → 楼层 → 房间 → 设备」空间层级，支持逐级下钻',
@@ -296,7 +296,7 @@
           <div class="card-foot">
             <button class="btn btn-primary" data-action="a-openCockpit"><i class="ph-bold ph-cube"></i>在 EEO 中打开驾驶舱</button>
             <button class="btn btn-ghost" data-action="a-saveTask"><i class="ph-bold ph-floppy-disk"></i>保存为场景构建任务</button>
-            <span class="card-note">预置资产 · 演示示意</span>
+            
           </div>
         </div>`);
         emit('aw1', '已基于工程资料生成 10 MW 园区 3D 场景与驾驶舱（7 类组件）', 'green', {
@@ -341,7 +341,7 @@
           '✓ 新增 IT 设计负荷：16 × 15 kW = **240 kW**',
           '✓ 已定位 R304，读取机房边界、现有机柜区域及可用扩容区域',
         ], id);
-        toast('主页面：3D 镜头已定位至 B01 · 3F · R304（演示）', 'ph-cube');
+        toast('主页面：3D 镜头已定位至 B01 · 3F · R304', 'ph-cube');
         await stage(body, '02', '机房空间与机柜布局分析', '空间规划师', [
           '分析现有机柜分布及机房空间布局……',
           '✓ 已识别现有机柜位置、机房边界及冷热通道布局',
@@ -353,7 +353,7 @@
           <div class="chart-top"><div class="block-title" style="margin:0"><i class="ph-fill ph-grid-four"></i>R304 扩容布局 · 平面示意</div>
           <div class="chart-legend"><span><i style="background:var(--chart-base)"></i>现有</span><span><i style="background:var(--green)"></i>新增</span></div></div>
           ${roomSVG()}
-          <div class="anote">预设空间条件支持新增两排机柜，实际安装空间仍需工程复核</div>
+          <div class="anote">空间条件支持新增两排机柜，实际安装空间仍需工程复核</div>
         </div>`);
         const v = await choose(body, {
           title: '请选择扩容方案的 3D 展示范围', button: '确认展示视图',
@@ -460,13 +460,13 @@
             </div>
             <div class="block etap-detail" hidden>
               <div class="block-title"><i class="ph-fill ph-file-text"></i>ETAP 扩容仿真报告 · 摘要</div>
-              <div class="anote" style="margin:0">预设结果：潮流、短路、保护选择性 PASS；UPS-A03-03 91.6%，PDU-A03-04 85.3%。本报告不是实际 ETAP 计算结果，工程实施前需复核冗余工况、容量与冷却条件。</div>
+              <div class="anote" style="margin:0">潮流、短路、保护选择性 PASS；UPS-A03-03 91.6%，PDU-A03-04 85.3%。工程实施前需复核冗余工况、容量与冷却条件。</div>
             </div>
           </div>
           <div class="card-foot">
             <button class="btn btn-primary" data-action="a-etapReport"><i class="ph-bold ph-file-text"></i>查看仿真报告</button>
             <button class="btn btn-ghost" data-action="a-brief"><i class="ph-bold ph-presentation-chart"></i>生成决策简报</button>
-            <span class="card-note">预设仿真结果，非实际 ETAP 计算</span>
+            
           </div>
         </div>`);
         emit('aw6', 'ETAP 仿真完成：潮流 / 短路 / 保护选择性 PASS，UPS-A03-03 负载率 91.6% 需复核', 'green', {
@@ -474,7 +474,7 @@
           summary: 'R304 新增 16 台机柜（240 kW）在模拟工况下通过潮流、短路与保护选择性校验，方案初步可行；UPS-A03-03 负载率 91.6%，需复核冗余失效工况后实施。',
           metrics: [['新增负荷', '240 kW'], ['电气校验', '3 项 PASS'], ['UPS-A03-03', '91.6%'], ['PDU-A03-04', '85.3%']],
           chart: { type: 'bar', title: '关键设备负载率（%）', labels: ['UPS-A03-03', 'PDU-A03-04'], values: [91.6, 85.3] },
-          findings: ['预设仿真结果未发现阻断性电气风险。', 'UPS-A03-03 负载率接近上限，建议校验冗余失效工况、冷却余量及设备运行限制。', '本结果为演示预设，非实际 ETAP 计算。'],
+          findings: ['仿真结果未发现阻断性电气风险。', 'UPS-A03-03 负载率接近上限，建议校验冗余失效工况、冷却余量及设备运行限制。'],
           sources: ['电气单线图', '电气仿真工具'],
         });
       });
@@ -519,7 +519,7 @@
         <div class="card-foot">
           <button class="btn btn-primary" data-action="a-diag"><i class="ph-bold ph-magnifying-glass"></i>查看 AI 诊断过程</button>
           <button class="btn btn-ghost" data-action="a-studioInc"><i class="ph-bold ph-kanban"></i>Agent Studio 工单</button>
-          <span class="card-note">预设异常数据</span>
+          
         </div>
       </div>`);
     }
@@ -552,7 +552,7 @@
           '过滤器入口 270 kPa → 出口 **188 kPa**；下游可用压差 96 → **38 kPa**',
           '✓ 漏液检测无异常 —— 证据指向 L2 支路局部流动阻力增加',
         ], id);
-        toast('主页面：已切换至 POD-01 液冷监控视图（演示）', 'ph-drop');
+        toast('主页面：已切换至 POD-01 液冷监控视图', 'ph-drop');
         append(body, liquidCard());
         await stage(body, '04', '热环境与散热能力关联分析', '热环境分析专家', [
           '关联 POD-01 IT 负载与机柜温度场……',
@@ -561,7 +561,7 @@
           '液冷散热量约 335 → **297 kW**，减少约 38 kW',
           '✓ 温度异常集中于 POD-01 下游，空间分布与 L2 支路影响范围一致',
         ], id);
-        toast('主页面：已切换至 POD-01 热环境视图（演示）', 'ph-thermometer-hot');
+        toast('主页面：已切换至 POD-01 热环境视图', 'ph-thermometer-hot');
         append(body, thermalCard());
         await stage(body, '05', '跨系统证据关联与根因研判', '数字值班工程师', [
           '对齐压差、流量、供回液温度及进风温度的时间轴……',
@@ -657,7 +657,7 @@
       setPill(card, 'green', '已定位');
       card.querySelector('.card-kicker').innerHTML = '<i class="ph-fill ph-cube"></i>3D 资产定位 · F2-POD-01 局部视角';
       card.querySelector('.pod-view').innerHTML = `${rackGrid()}<div class="anote" style="margin:0">16 台机柜 · 2 排布局 · Rack-13 至 Rack-16 已标识</div>`;
-      toast('主页面：3D 镜头已定位至 F2-POD-01（演示）', 'ph-crosshair');
+      toast('主页面：3D 镜头已定位至 F2-POD-01', 'ph-crosshair');
       C.scrollTo(card);
       await sleep(500); guard(id);
     }
@@ -795,7 +795,7 @@
           <div class="card-foot">
             <button class="btn btn-primary" data-action="a-submitLead"><i class="ph-bold ph-paper-plane-tilt"></i>提交班长</button>
             <button class="btn btn-ghost" data-action="a-download" data-file="INC-001 异常分析报告.pdf"><i class="ph-bold ph-file-pdf"></i>下载 PDF</button>
-            <span class="card-note">恢复数据为演示示意</span>
+            
           </div>
         </div>`);
       });
@@ -857,7 +857,7 @@
         <div class="card-foot">
           <button class="btn btn-primary" data-action="a-upsWhy"><i class="ph-bold ph-question"></i>为什么判断有风险？</button>
           <button class="btn btn-ghost" data-action="a-upsLater"><i class="ph-bold ph-clock"></i>稍后提醒</button>
-          <span class="card-note">演示示意数据</span>
+          
         </div>
       </div>`);
     }
@@ -1025,21 +1025,10 @@
       lb.classList.add('is-open');
     }
 
-    // ---------- Presenter beats ----------
-    function beat(n) {
-      if (n === 2) { pushIncident(); return; }
-      if (n === 3) { pushUps(); return; }
-      if (C.S.pendingPush) C.clearPush();
-      C.ask(n === 0 ? PROMPTS.build : PROMPTS.expand);
-    }
-
     return {
-      kicker: 'AI 助手演示 · AIDC',
       agentLine: '数字员工团队在线',
-      placeholder: '描述数据中心场景构建、扩容评估或运维排查需求…（引导点选优先，也可自由输入）',
-      studio: 'aw2',
-      beats: [['FDE', '新建驾驶舱'], ['管理者', '扩容仿真'], ['运维', '液冷异常'], ['工程师', 'UPS 预警']],
-      fresh, greet, chips, route, beat,
+      placeholder: '描述数据中心场景构建、扩容评估或运维排查需求…',
+      fresh, greet, chips, route,
       boot: (ms) => setTimeout(() => { const S = C.S; if (window.EEOChat?.scenario() === 'aidc' && !S.alertShown && !S.pendingPush) pushIncident(); }, ms),
       actions: {
         'a-build': () => { if (C.S.pendingPush) C.clearPush(); C.ask(PROMPTS.build); },
@@ -1054,17 +1043,17 @@
         'a-submitLead': (b) => submitLead(b),
         'a-etap': (b) => etap(b),
         'a-etapReport': (b) => { const d = b.closest('.card').querySelector('.etap-detail'); d.hidden = !d.hidden; b.innerHTML = d.hidden ? '<i class="ph-bold ph-file-text"></i>查看仿真报告' : '<i class="ph-bold ph-caret-up"></i>收起仿真报告'; C.scrollTo(d); },
-        'a-brief': () => toast('决策简报已生成：R304 可承接 240 kW，前置复核 UPS-A03-03（演示）', 'ph-presentation-chart'),
+        'a-brief': () => toast('决策简报已生成：R304 可承接 240 kW，前置复核 UPS-A03-03', 'ph-presentation-chart'),
         'a-upsWhy': () => C.ask(PROMPTS.upsWhy),
         'a-upsLater': () => toast('已设置：明日 09:00 再次提醒', 'ph-clock'),
         'a-wo': () => woDraft(),
         'a-woSubmit': (b) => woSubmit(b),
-        'a-woEdit': () => toast('演示：工单字段可在此直接编辑', 'ph-pencil-simple'),
+        'a-woEdit': () => toast('工单字段可在此直接编辑', 'ph-pencil-simple'),
         'a-woCancel': (b) => { C.S.woOpen = false; disableFoot(b, '已取消'); toast('已取消，工单保留为草稿', 'ph-info'); },
-        'a-openCockpit': () => toast('已在 EEO 中打开 10 MW 园区驾驶舱（演示）', 'ph-cube'),
+        'a-openCockpit': () => toast('已在 EEO 中打开 10 MW 园区驾驶舱', 'ph-cube'),
         'a-saveTask': (b) => { disableFoot(b, '已保存'); toast('已保存为「数据中心场景构建师」任务', 'ph-floppy-disk'); emit('aw1', '驾驶舱构建流程已保存为可复用任务', 'green'); },
-        'a-studioInc': () => { window.EEOChat?.close(); window.AgentStudio?.openWorker('aw2', 'aidc'); },
-        'a-download': (b) => toast(`已生成 ${b.dataset.file}（演示，未实际下载）`, 'ph-download-simple'),
+        'a-studioInc': () => window.AgentStudio?.openWorker('aw2', 'aidc'), // docks left of the chat
+        'a-download': (b) => toast(`已生成 ${b.dataset.file}`, 'ph-download-simple'),
         'a-zoom': (b) => zoom(b),
       },
     };
