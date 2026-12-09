@@ -315,12 +315,17 @@
     append(body, `<div class="ai-text">你好，我是 EEO AI 助手。可以用一句话查询厂务数据、生成报表、跟踪隐患整改。<br>今天 08:20 的厂务运行日报即将由<b>经理助理</b>推送。</div>`);
   }
   async function renderMorning(id, proactive) {
+    const existing = thread.querySelector('[data-report="morning"]');
+    if (existing) {
+      if (docked !== existing) openDock(existing);
+      return;
+    }
     S.beats[0] = true;
     const body = aiMsg(proactive ? '经理助理 · 12/09 08:20' : '经理助理', { text: proactive ? '主动推送' : '厂务运行日报' });
     await typing(body, 650, id);
     await stream(body, '早上好！过去 12 小时厂务运行日报已生成：**四科室整体正常**，无告警、无新增工单；今日 **2 项重点待办**已为你排程。', id);
-    append(body, `
-      <div class="card">
+    const card = append(body, `
+      <div class="card" data-report="morning" data-dock-only hidden>
         <div class="card-head">
           <div>
             <div class="card-kicker"><i class="ph-fill ph-sun-horizon"></i>经理助理 · 厂务运行日报</div>
@@ -370,7 +375,9 @@
           
         </div>
       </div>`);
+    append(body, '<button class="btn btn-ghost" data-action="ask0"><i class="ph ph-sun-horizon"></i>查看晨报</button>');
     renderTodos();
+    if (S.open) openDock(card);
   }
   function kpi(color, icon, label, value, sub, colored = false) {
     return `<div class="kpi ${color}">
@@ -945,10 +952,18 @@
     clone.querySelector('.card-expand')?.remove();
     // Charts are drawn for their container: redraw at the dock's width
     clone.querySelectorAll('[data-chart]').forEach((c) => { c.innerHTML = ''; delete c.dataset.drawn; delete c.dataset.w; });
-    dockBody.replaceChildren(clone);
+    const standalone = docked.hasAttribute('data-dock-only');
+    dock.classList.toggle('is-report', standalone);
+    dockBody.classList.toggle('no-anim', !first);
+    if (standalone) {
+      // The dock supplies the report shell and title; render its sections directly.
+      clone.querySelector('.card-kicker')?.remove();
+      clone.querySelector('.card-title')?.remove();
+      dockBody.replaceChildren(...clone.childNodes);
+    } else dockBody.replaceChildren(clone);
     $('dockKicker').innerHTML = docked.querySelector('.card-kicker')?.innerHTML || '';
     $('dockTitle').textContent = docked.querySelector('.card-title')?.textContent || '详情';
-    mountCharts(clone);
+    mountCharts(dockBody);
     dockBody.scrollTop = top;
   }
   function openDock(card) {

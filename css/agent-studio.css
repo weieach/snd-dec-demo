@@ -101,7 +101,7 @@ textarea {font:inherit;color:var(--text-title)}
 .as {display:flex;flex-direction:column;min-height:100vh}
 .as #view {flex:1;display:flex;flex-direction:column}
 .as #view>.page {width:100%}
-.as .page.home {flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:32px;padding-bottom:112px}
+.as .page.home {flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:112px;padding-bottom:112px}
 .as .page.home .hero {margin-top:0}
 /* 待你处理 on the homepage: no panel box; spans the home column */
 /* greeting, KPIs and 待你处理 share one column: half the screen wide (640px minimum), centred */

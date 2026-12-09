@@ -278,6 +278,13 @@ body { --dock-gap: 14px; --dock-right: calc(28px + var(--chat-w) + var(--dock-ga
 .eeo .dock .card-sub { font-size: 0.74rem; }
 .eeo .dock .card-body { padding: 0 18px 16px; gap: 12px; }
 .eeo .dock .card-foot { padding-left: 18px; padding-right: 18px; }
+/* Standalone reports use the dock itself as their only outer container. */
+.eeo .dock.is-report .dock-kicker::after { content: none; }
+.eeo .dock.is-report [data-action="dock-locate"] { display: none; }
+.eeo .dock.is-report .dock-body { padding: 0 0 22px; }
+.eeo .dock.is-report .dock-body.no-anim * { animation: none !important; }
+.eeo .dock.is-report .dock-body > .card-head { padding: 14px 18px 16px; flex-wrap: wrap; }
+.eeo .dock.is-report .dock-body > .card-foot { padding-top: 14px; }
 .eeo .dock .cockpit { gap: 7px; padding: 10px; grid-template-rows: auto minmax(84px, auto) minmax(84px, auto) auto; }
 .eeo .dock .cockpit > div { padding: 8px 10px; }
 .eeo .dock .cockpit span { font-size: 0.66rem; }
