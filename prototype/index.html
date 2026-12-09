@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EEO AI Chat · 厂务经理 · SEMI 演示原型</title>
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 背景占位：宿主页面（3D 驾驶舱），演示中不展开 -->
+  <main class="host" aria-hidden="true">
+    <header class="host-top">
+      <span class="host-brand"><i class="ph-fill ph-lightning"></i> EcoStruxure · SEMI iFMCS 智慧厂务</span>
+      <span class="host-title">电子厂房 3D 数字孪生驾驶舱</span>
+      <span class="host-time" id="hostTime">2026-12-08 08:20 周二</span>
+    </header>
+    <div class="host-stage">
+      <div class="host-grid"></div>
+      <p class="host-note">宿主页面占位 · 3D 驾驶舱 / 运营看板</p>
+    </div>
+  </main>
+
+  <!-- 演示控制条（按 H 隐藏） -->
+  <nav class="presenter" id="presenter" aria-label="演示控制">
+    <span class="presenter-kicker">演示节点</span>
+    <button class="pbeat" data-beat="0"><b>08:20</b>晨报</button>
+    <button class="pbeat" data-beat="1"><b>09:30</b>汇报</button>
+    <button class="pbeat" data-beat="2"><b>10:30</b>报表</button>
+    <button class="pbeat" data-beat="3"><b>11:30</b>隐患</button>
+    <button class="pbeat" data-beat="4"><b>17:20</b>晚报</button>
+    <span class="presenter-sep"></span>
+    <button class="picon" data-action="theme" title="切换明暗 (M)"><i class="ph ph-moon-stars"></i></button>
+    <button class="picon" data-action="reset" title="重置演示"><i class="ph ph-arrow-counter-clockwise"></i></button>
+  </nav>
+
+  <!-- 悬浮按钮 + 推送气泡 -->
+  <div class="fab-peek" id="fabPeek" role="status" hidden>
+    <span class="peek-avatar"><i class="ph-fill ph-robot"></i></span>
+    <div class="peek-body">
+      <div class="peek-title" id="peekTitle">经理助理</div>
+      <div class="peek-text" id="peekText"></div>
+    </div>
+    <button class="peek-close" data-action="peek-close" aria-label="关闭提醒"><i class="ph ph-x"></i></button>
+  </div>
+  <button class="fab" id="fab" aria-label="打开 AI 助手" aria-expanded="false">
+    <i class="ph-fill ph-sparkle"></i>
+    <span class="fab-badge" id="fabBadge" hidden>1</span>
+  </button>
+
+  <!-- 聊天面板 -->
+  <section class="chat" id="chat" aria-label="EEO AI 助手" hidden>
+    <header class="chat-head">
+      <div class="chat-id">
+        <span class="chat-mark"><i class="ph-fill ph-sparkle"></i></span>
+        <div>
+          <div class="chat-title">AI 助手</div>
+          <div class="chat-sub"><span class="dot dot-green"></span>经理助理在线 · <span id="demoClock">12/08 08:20</span></div>
+        </div>
+      </div>
+      <div class="chat-tools">
+        <button class="icon-btn" data-action="expand" title="展开 / 收起"><i class="ph ph-arrows-out-simple"></i></button>
+        <button class="icon-btn" data-action="reset" title="新对话"><i class="ph ph-note-pencil"></i></button>
+        <button class="icon-btn" data-action="close" title="关闭"><i class="ph ph-x"></i></button>
+      </div>
+    </header>
+
+    <div class="todo-strip" id="todoStrip" hidden>
+      <div class="todo-strip-head">
+        <span class="kicker">今日待办</span>
+        <span class="todo-progress"><span class="todo-progress-bar"><i id="todoBar"></i></span><b id="todoCount">0/2</b></span>
+      </div>
+      <div class="todo-items" id="todoItems"></div>
+    </div>
+
+    <div class="thread" id="thread" aria-live="polite"></div>
+
+    <div class="chips" id="chips"></div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <textarea id="input" rows="2" placeholder="描述你想查询或处理的厂务事项…（引导点选优先，也可自由输入）"></textarea>
+      <div class="composer-bar">
+        <div class="composer-left">
+          <button type="button" class="icon-btn sm" data-action="attach" title="附件"><i class="ph ph-paperclip"></i></button>
+          <button type="button" class="icon-btn sm" data-action="voice" title="语音"><i class="ph ph-microphone"></i></button>
+          <span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
+        </div>
+        <button type="submit" class="send-btn" id="sendBtn" aria-label="发送"><i class="ph-fill ph-paper-plane-tilt"></i></button>
+      </div>
+    </form>
+  </section>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
