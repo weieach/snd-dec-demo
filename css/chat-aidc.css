@@ -9,24 +9,23 @@
 .eeo .msg-meta .tag.gold { background: var(--gold-soft); color: var(--accent-gold); }
 
 /* Static recognition chips (not editable) */
-.eeo .rchip.static { cursor: default; }
-.eeo .rchip.static:hover { transform: none; }
 
 /* Meter colour variants */
 .eeo .meter-track i.orange { background: linear-gradient(90deg, #ffd08a, var(--orange)); }
 .eeo .meter-track i.gold { background: linear-gradient(90deg, #ffe3a8, var(--accent-gold)); }
 
 /* Starter grid in greeting */
-.eeo .starters { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.eeo .starters { display: grid; grid-template-columns: 1fr; gap: 5px; }
 .eeo .starter {
-  display: flex; align-items: flex-start; gap: 9px; padding: 10px 11px; text-align: left;
+  display: flex; align-items: center; gap: 10px; padding: 13px 12px; text-align: left;
   border-radius: 12px; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-title);
   transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
 .eeo .starter:hover { border-color: var(--border-strong); background: var(--surface-2); transform: translateY(-1px); }
 .eeo .starter > i { font-size: 18px; margin-top: 1px; flex: none; }
 .eeo .starter b { display: block; font-size: 0.76rem; font-weight: 900; }
-.eeo .starter small { display: block; margin-top: 2px; font-size: 0.64rem; font-weight: 700; color: var(--text-secondary); line-height: 1.45; }
+.eeo .starter > span { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.eeo .starter small { font-size: 0.68rem; font-weight: 700; color: var(--text-secondary); }
 .eeo .starter.t-purple > i { color: var(--accent-purple); }
 .eeo .starter.t-cyan > i { color: var(--cyan); }
 .eeo .starter.t-red > i { color: var(--red); }
@@ -46,28 +45,53 @@
 .eeo .attach.file i { color: var(--green); font-size: 15px; }
 
 /* Stage = one block of the execution log, run by a named 数字员工 */
-.eeo .stage {
-  border-radius: 12px; border: 1px solid var(--line); background: var(--surface-1);
-  animation: eeo-msgIn 0.45s var(--ease-out) both; overflow: hidden;
+.eeo .stage-group {
+  border-radius: 12px; border: 1px solid var(--line); background: var(--surface-1); overflow: hidden;
+  animation: eeo-msgIn 0.45s var(--ease-out) both; transition: border-color 0.3s ease;
 }
-.eeo .stage.is-running { border-color: rgba(89, 199, 255, 0.3); }
+.eeo .stage-group.is-running { border-color: rgba(89, 199, 255, 0.3); }
+.eeo .stage-group > .stage:first-child { border-top: 0; }
+.eeo .stg-view { gap: 8px; padding-bottom: 11px; }
+.eeo .stg-who { color: var(--text-secondary); }
+.eeo .stage.is-running .stg-who { color: inherit; } /* one colour for the whole line while it runs */
+.eeo .room-wrap { position: relative; }
+/* Legend floats in the diagram's top-right corner, on the room-label row */
+.eeo .room-wrap > .chart-legend { position: absolute; top: 6px; right: 6px; }
+/* Stage = one sub-row of the 执行记录 card, run by a named 数字员工 */
+.eeo .stage { border-top: 1px solid var(--line); animation: eeo-msgIn 0.45s var(--ease-out) both; overflow: hidden; }
 .eeo .stage summary {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; list-style: none;
   font-size: 0.74rem; font-weight: 800; color: var(--text-title);
 }
 .eeo .stage summary::-webkit-details-marker { display: none; }
+.eeo .stage .stg-no { display: none; }
+/* Accordion caret on each stage row */
+.eeo .stg-caret { flex: none; margin-left: 4px; font-size: 11px; color: var(--text-dim); transition: transform 0.2s ease; }
+.eeo .stage[open] .stg-caret { transform: rotate(180deg); }
+.eeo .stage summary:hover .stg-caret { color: var(--text-title); }
 .eeo .stg-no {
   flex: none; min-width: 22px; height: 18px; padding: 0 4px; border-radius: 6px; display: grid; place-items: center;
   background: var(--cyan-soft); color: var(--cyan); font-size: 0.6rem; font-weight: 900; font-variant-numeric: tabular-nums;
 }
 .eeo .stage.is-done .stg-no { background: var(--green-soft); color: var(--green); }
-.eeo .stg-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eeo .stg-title { flex: 0 1 auto; margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Finished stage: the header text dims and the lines inside turn grey */
+.eeo .stg-title { transition: opacity 0.4s ease; }
+.eeo .stage.is-done .stg-title { opacity: 0.5; }
+.eeo .stage.is-done .stg-line { color: var(--text-secondary); }
 .eeo .stg-agent {
-  flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 99px;
-  background: var(--purple-soft); color: var(--accent-purple); font-size: 0.6rem; font-weight: 900;
+  flex: none; margin-right: auto; display: inline-flex; align-items: center; gap: 6px;
+  color: var(--text-title); font-size: 0.66rem; font-weight: 800;
 }
+/* Worker avatar: same look as Agent Studio's .av (tinted square + icon) */
+.eeo .stg-av {
+  --c: var(--cyan); width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; flex: none;
+  background: color-mix(in srgb, var(--c) 17%, transparent); color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); font-size: 11px;
+}
+.eeo .stage.is-done .stg-state:empty { display: none; }
 .eeo .stg-state { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 0.6rem; font-weight: 800; color: var(--text-dim); }
-.eeo .stage.is-running .stg-state i { color: var(--cyan); animation: eeo-spin 0.9s linear infinite; }
+.eeo .stage.is-running .stg-state i { color: var(--cyan); font-size: 15px; animation: eeo-spin 0.9s linear infinite; }
 .eeo .stage.is-done .stg-state i { color: var(--green); }
 .eeo .chat:not(.is-wide) .stg-state span { display: none; }
 .eeo .chat:not(.is-wide) .stage.is-done .stg-state span { display: inline; }
@@ -77,10 +101,15 @@
   display: flex; gap: 7px; font-size: 0.7rem; font-weight: 700; line-height: 1.55; color: var(--text-primary);
   animation: eeo-msgIn 0.35s var(--ease-out) both;
 }
-.eeo .stg-line i { flex: none; font-size: 11px; margin-top: 3px; color: var(--text-dim); }
+.eeo .stg-line i { flex: none; width: 16px; height: 16px; display: grid; place-items: center; margin-top: 1px; font-size: 11px; color: var(--text-dim); } /* same box as the green check, so text lines up */
 .eeo .stg-line b { color: var(--text-title); font-weight: 900; }
-.eeo .stg-line.ok i { color: var(--green); }
+.eeo .stg-line.ok i { color: var(--green); } /* plain green check, in the same 16px box */
+.eeo .stg-line.skill i { color: inherit; font-size: 14px; }
 .eeo .stg-line.proc { color: var(--text-secondary); }
+.eeo .stg-line.is-swap { animation: eeo-swapIn 0.3s var(--ease-out) both; }
+@keyframes eeo-swapIn { from { opacity: 0.35; transform: translateY(2px); } }
+/* Once a stage finishes, only its results stay: progress lines drop out */
+.eeo .stage.is-done .stg-line.proc { display: none; }
 .eeo .stg-line.proc.is-live i { color: var(--cyan); animation: eeo-spin 0.9s linear infinite; }
 
 /* Human choice card */
@@ -97,7 +126,14 @@
 .eeo .choice-copy { flex: 1; min-width: 0; }
 .eeo .choice-copy b { display: block; font-size: 0.76rem; font-weight: 900; color: var(--text-title); }
 .eeo .choice-copy small { display: block; margin-top: 2px; font-size: 0.66rem; font-weight: 700; color: var(--text-secondary); line-height: 1.5; }
+.eeo .choice-pick {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(61, 205, 88, 0.4); background: var(--green-soft); animation: eeo-msgIn 0.35s var(--ease-out) both;
+}
+.eeo .choice-pick > i { flex: none; font-size: 17px; color: var(--green); }
 .eeo .choice-tick { flex: none; font-size: 17px; color: var(--accent-gold); opacity: 0; transition: opacity 0.16s ease; }
+.eeo .card.gold:has(> .card-head .pill.green) .choice.is-on { border-color: rgba(61, 205, 88, 0.5); background: var(--green-soft); }
+.eeo .card.gold:has(> .card-head .pill.green) .choice-tick { color: var(--green); }
 .eeo .choice.is-on .choice-tick { opacity: 1; }
 .eeo .card.is-stale .card-foot::after { content: "已中断 · 可重新发起"; font-size: 0.64rem; font-weight: 800; color: var(--text-dim); margin-left: auto; }
 
@@ -111,8 +147,14 @@
 .eeo .aflow-node small { display: block; font-size: 0.56rem; font-weight: 800; color: var(--cyan); }
 .eeo .aflow-node.hl { border-color: rgba(61, 205, 88, 0.45); background: var(--green-soft); }
 .eeo .aflow-node.hl small { color: var(--green); }
-.eeo .aflow.thin .aflow-node { padding: 3px 8px; }
+.eeo .aflow.thin .aflow-node { padding: 8px 12px; }
 .eeo .aflow-arrow { font-size: 10px; color: var(--text-dim); }
+/* One node per row: half the width (with a floor), centred, content centred; arrows point down */
+.eeo .aflow { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.eeo .aflow-node { width: 50%; min-width: 160px; text-align: center; padding: 10px 12px; }
+/* Path / hierarchy blocks: the title is its own header row with a divider */
+.eeo .block:has(> .aflow) > .block-title { margin: -10px -11px 12px; padding: 11px 11px 10px; border-bottom: 1px solid var(--line); }
+.eeo .aflow-arrow { transform: rotate(90deg); line-height: 1; }
 .eeo .anote { margin-top: 8px; font-size: 0.62rem; font-weight: 700; color: var(--text-dim); line-height: 1.5; }
 
 /* Small labelled cells */
@@ -263,7 +305,7 @@ body { --dock-gap: 14px; --dock-right: calc(28px + var(--chat-w) + var(--dock-ga
   padding: 13px 14px 12px 18px; border-bottom: 1px solid var(--line);
 }
 .eeo .dock-id { min-width: 0; }
-.eeo .dock-kicker { display: flex; align-items: center; gap: 6px; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.1em; color: var(--cyan); }
+.eeo .dock-kicker { display: flex; align-items: center; gap: 6px; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.03em; color: var(--cyan); }
 .eeo .dock-kicker::after { content: "· 展开查看"; color: var(--text-dim); letter-spacing: 0.04em; }
 .eeo .dock-title { margin-top: 3px; font-size: 1rem; font-weight: 900; color: var(--text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eeo .dock-body { flex: 1; overflow-y: auto; padding: 16px 18px 22px; scrollbar-width: thin; }
@@ -285,6 +327,31 @@ body { --dock-gap: 14px; --dock-right: calc(28px + var(--chat-w) + var(--dock-ga
 .eeo .dock.is-report .dock-body.no-anim * { animation: none !important; }
 .eeo .dock.is-report .dock-body > .card-head { padding: 14px 18px 16px; flex-wrap: wrap; }
 .eeo .dock.is-report .dock-body > .card-foot { padding-top: 14px; }
+/* Report title on one line: kicker, then title */
+.eeo .dock.is-report .dock-id { display: flex; align-items: baseline; gap: 10px; }
+.eeo .dock.is-report .dock-kicker { flex: none; }
+.eeo .dock-kicker:empty { display: none; }
+.eeo .dock-sub { font-size: 0.74rem; font-weight: 700; color: var(--text-secondary); margin-top: 3px; }
+.eeo .dock-sub:empty { display: none; }
+/* Report header mirrors the chat header: same padding, a 34px mark, two compact lines */
+.eeo .dock.is-report .dock-head { padding: 12px 12px 12px 16px; gap: 10px; }
+.eeo .dock.is-report .dock-id { margin-right: auto; }
+.eeo .dock.is-report .dock-title { font-size: 0.95rem; line-height: 1.25; }
+.eeo .dock.is-report .dock-sub { font-size: 0.68rem; line-height: 1.25; margin-top: 1px; }
+.eeo .dock-mark {
+  width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex: none;
+  background: var(--gold-soft); color: var(--accent-gold); font-size: 18px;
+}
+.eeo .dock-mark[hidden] { display: none; }
+.eeo .dock.is-report .dock-id { flex-wrap: wrap; row-gap: 0; }
+.eeo .dock.is-report .dock-sub { flex-basis: 100%; }
+.eeo .dock.is-report .dock-body > .card-body:first-child { padding-top: 16px; }
+.eeo .dock.is-report .dock-body > .card-body { gap: 20px; }
+.eeo .dock.is-report .dock-title { margin-top: 0; min-width: 0; }
+/* Report actions pinned to the bottom of the panel, sized to their content */
+.eeo .dock-foot { flex: none; }
+.eeo .dock-foot[hidden] { display: none; }
+.eeo .dock-foot > .card-foot { padding: 12px 18px; }
 .eeo .dock .cockpit { gap: 7px; padding: 10px; grid-template-rows: auto minmax(84px, auto) minmax(84px, auto) auto; }
 .eeo .dock .cockpit > div { padding: 8px 10px; }
 .eeo .dock .cockpit span { font-size: 0.66rem; }
@@ -296,12 +363,35 @@ body { --dock-gap: 14px; --dock-right: calc(28px + var(--chat-w) + var(--dock-ga
 .eeo .dock .rack-grid { gap: 6px; }
 .eeo .dock .rack { padding: 9px 3px; }
 
-/* Not enough room beside the chat: the dock covers the chat instead */
-@media (max-width: 1100px) {
-  .eeo .dock { right: 28px; width: var(--chat-w-default); z-index: 68; }
+/* Floating cards: same slot as the dock, but no outer panel — each card stands alone */
+.eeo .dock-stack {
+  position: fixed; right: var(--dock-right); bottom: 104px; z-index: 66;
+  width: min(var(--chat-w-default), calc(100vw - var(--dock-right) - 24px));
+  height: min(78vh, 860px); max-height: calc(100vh - 128px);
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+  transition: right 0.32s var(--ease-out), width 0.32s var(--ease-out);
+}
+.eeo .dock-stack[hidden] { display: none; }
+.eeo .float-slot { flex: 0 0 auto; min-height: 0; display: flex; flex-direction: column; pointer-events: auto; }
+.eeo .float-slot.is-entering { animation: eeo-dockIn 0.4s var(--ease-out) both; }
+.eeo .dock-stack.is-fill .float-slot { flex: 1 1 0; }
+.eeo .float-slot > .card {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; cursor: default; scrollbar-width: thin;
+  background: var(--card-bg), var(--card-solid); box-shadow: var(--shadow-panel); backdrop-filter: blur(18px);
+  animation: none;
+}
+.eeo .float-slot > .card .card-expand { opacity: 1; }
+
+/* Not enough room beside the chat (dock under ~380px): the dock covers the chat instead.
+   28 + 468 chat + 14 gap + 380 dock + 10 ≈ 900px; with the wide chat (780px) ≈ 1220px. */
+@media (max-width: 900px) {
+  .eeo .dock, .eeo .dock-stack { right: 28px; width: var(--chat-w-default); z-index: 68; }
+}
+@media (max-width: 1220px) {
+  body.eeo-chat-wide .eeo .dock, body.eeo-chat-wide .eeo .dock-stack { right: 28px; width: var(--chat-w-default); z-index: 68; }
 }
 @media (max-width: 640px) {
-  .eeo .dock { right: 8px; left: 8px; width: auto; bottom: 92px; }
+  .eeo .dock, .eeo .dock-stack { right: 8px; left: 8px; width: auto; bottom: 92px; }
 }
 
 /* Agent Studio detail drawer: while the chat is open it takes the docked
@@ -314,8 +404,11 @@ body.eeo-chat-open .as .drawer {
 }
 /* 468px is narrower than the drawer's usual 520px: let the action row wrap */
 body.eeo-chat-open .as .drawer .dr-foot { flex-wrap: wrap; row-gap: 8px; }
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   body.eeo-chat-open .as .drawer { right: 28px; width: var(--chat-w-default); z-index: 68; }
+}
+@media (max-width: 1220px) {
+  body.eeo-chat-open.eeo-chat-wide .as .drawer { right: 28px; width: var(--chat-w-default); z-index: 68; }
 }
 @media (max-width: 640px) {
   body.eeo-chat-open .as .drawer { right: 8px; left: 8px; width: auto; bottom: 92px; }

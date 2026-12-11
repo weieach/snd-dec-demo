@@ -18,7 +18,7 @@
 .eeo .cfg-v b { color: var(--text-title); font-weight: 900; }
 .eeo .cfg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .eeo .cfg-chips span { padding: 2px 8px; border-radius: 6px; font-size: 0.66rem; font-weight: 800; background: var(--cyan-soft); color: var(--text-title); border: 1px solid rgba(89, 199, 255, 0.25); }
-.eeo .perm-l { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.eeo .perm-l { display: grid; grid-template-columns: 1fr; gap: 4px; }
 .eeo .perm-l span { display: flex; align-items: center; gap: 5px; font-size: 0.7rem; }
 .eeo .perm-l .ok i { color: var(--green); }
 .eeo .perm-l .no { color: var(--text-secondary); }

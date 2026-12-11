@@ -39,11 +39,11 @@
     const flow = (nodes) => `<div class="aflow">${nodes.map((n, i) => `${i ? '<i class="ph-bold ph-caret-right aflow-arrow"></i>' : ''}<div class="aflow-node ${n[2] || ''}"><b>${n[0]}</b>${n[1] ? `<small>${n[1]}</small>` : ''}</div>`).join('')}</div>`;
     const gateCard = (key, title, items, action, label, note) => `<div class="card gold" data-await data-card="${key}">
       <div class="card-head">
-        <div><div class="card-kicker"><i class="ph-fill ph-hand-pointing"></i>需要你确认 · 人工节点</div><div class="card-title">${title}</div></div>
+        <div>${(([t, sub]) => `<div class="card-title">${t}</div>${sub ? `<div class="card-sub">${sub}</div>` : ''}`)(title.split(' · '))}</div>
         <span class="pill gold">待确认</span>
       </div>
       <div class="card-body"><div class="gate-list">${items.map((g, i) => `<button class="gate-item" data-action="e-gate" data-i="${i}"><i class="ph-bold ph-square"></i><span>${g}</span></button>`).join('')}</div></div>
-      <div class="card-foot">${action}<span class="card-note">${note}</span></div>
+      <div class="card-foot">${action}${note ? `<span class="card-note">${note}</span>` : ''}</div>
     </div>`;
     const finishFoot = (btn, label, pillCls, pillText) => {
       const card = btn.closest('.card');
@@ -98,8 +98,8 @@
       const body = aiMsg('EEO AI 助手 · 电课');
       append(body, `<div class="ai-text">你好，电课经理。我是 EEO AI 助手：可以用对话为电课<b>配置 7×24 值守的数字员工</b>，事件发生时也会带你查看数字员工的<b>排查过程、证据链与报告</b>。</div>`);
       append(body, `<div class="starters">
-        <button class="starter t-cyan" data-action="e-config"><i class="ph-fill ph-user-gear"></i><span><b>配置电课值班工程师</b><small>场景 3 · Agent Studio · 7×24 值守</small></span></button>
-        <button class="starter t-red" data-action="e-sag"><i class="ph-fill ph-lightning"></i><span><b>电压暂降智能排查</b><small>场景 4 · 事件触发 · 双报告 + 证据链</small></span></button>
+        <button class="starter t-cyan" data-action="e-config"><i class="ph-fill ph-user-gear"></i><span><b>配置电课值班工程师</b><small>用对话配置 7×24 值守数字员工</small></span></button>
+        <button class="starter t-red" data-action="e-sag"><i class="ph-fill ph-lightning"></i><span><b>电压暂降智能排查</b><small>双报告 + 证据链</small></span></button>
       </div>`);
     }
 
@@ -109,12 +109,12 @@
     function configRows(st) {
       const skills = ['告警关联', 'SOE 分析', '事件波形分析', '电气故障溯源', '设备关联分析', '经济影响评估', '报告生成', '消息推送'];
       const rows = [
-        ['identification-badge', '岗位', '电课值班工程师 · 所属<b>电课</b> · 汇报对象：电课经理'],
-        ['map-pin', '范围', '110kV 变电站、Fab1 / Fab2 / CUB 配电系统 · <b>28 个 PQ 监测点</b> · 供配电单线图'],
-        ['alarm', '触发', '<b>7×24 值守</b> · 电压暂降告警（任一 PQ 监测点）· 5 秒窗口内多点告警聚合为 1 个事件'],
+        ['identification-badge', '岗位', '电课值班工程师，汇报电课经理'],
+        ['map-pin', '范围', '110kV 变电站与 Fab1、Fab2、CUB 配电（<b>28 个 PQ 监测点</b>）'],
+        ['alarm', '触发', '<b>7×24</b> 电压暂降告警，5 秒内多点聚合为 1 个事件'],
         ['puzzle-piece', 'Skills', `<div class="cfg-chips">${skills.map((s) => `<span>${s}</span>`).join('')}</div>`],
-        ['key', '权限', `<div class="perm-l"><span class="ok"><i class="ph-bold ph-check"></i>查询 · 分析 · 生成报告</span><span class="ok"><i class="ph-bold ph-check"></i>推送报告（经复核）</span><span class="no"><i class="ph-bold ph-x"></i>设备控制 / 开关操作</span><span class="no"><i class="ph-bold ph-x"></i>关闭工单 / 安全验收</span></div>`],
-        ['megaphone', '汇报', `报告经电课经理复核后定向推送 · <b data-v="esc">${st.escalate} 分钟</b>内无法定位来源 → 升级厂务经理`],
+        ['key', '权限', `<div class="perm-l"><span class="ok"><i class="ph-bold ph-check"></i>可查询、分析数据并生成报告</span><span class="ok"><i class="ph-bold ph-check"></i>报告经复核后可推送</span><span class="no"><i class="ph-bold ph-x"></i>不可进行设备控制或开关操作</span><span class="no"><i class="ph-bold ph-x"></i>不可关闭工单或进行安全验收</span></div>`],
+        ['megaphone', '汇报', `报告经电课经理复核后定向推送，若 <b data-v="esc">${st.escalate} 分钟</b>内无法定位来源则升级至厂务经理`],
       ];
       return rows.map(([i, k, v]) => `<div class="cfg-row"><span class="cfg-k"><i class="ph-fill ph-${i}"></i>${k}</span><div class="cfg-v">${v}</div></div>`).join('');
     }
@@ -131,14 +131,12 @@
         await stream(body, '已按 **岗位 / 范围 / 触发 / Skills / 权限 / 汇报** 六项生成配置草案。可以直接告诉我要改的地方，例如“升级时限改为 15 分钟”；确认后先做模拟测试。', id);
         append(body, `<div class="card cyan" data-card="config">
           <div class="card-head">
-            <div><div class="card-kicker"><i class="ph-fill ph-identification-badge"></i>Agent Studio · 配置草案</div><div class="card-title">电课值班工程师</div><div class="card-sub">${WID} · 对话生成，可在 Agent Studio 中结构化调整</div></div>
-            <span class="pill cyan">草案</span>
+            <div><div class="card-kicker"><i class="ph-fill ph-identification-badge"></i>Agent Studio · 配置草案</div><div class="card-title">电课值班工程师</div></div>
           </div>
           <div class="card-body"><div class="cfg">${configRows(st)}</div></div>
           <div class="card-foot">
             <button class="btn btn-primary" data-action="e-test"><i class="ph-bold ph-flask"></i>模拟测试</button>
             <button class="btn btn-ghost" data-action="e-adjust"><i class="ph-bold ph-sliders-horizontal"></i>调整配置</button>
-            <span class="card-note">测试不通过不得发布</span>
           </div>
         </div>`);
         st.drafted = true;
@@ -162,7 +160,7 @@
         append(body, gateCard('publish', '发布数字员工 · 电课值班工程师',
           ['岗位、监控范围与 7×24 值守时间无误', '权限边界：禁止设备控制与开关操作', `汇报对象与 ${st.escalate} 分钟升级规则无误`],
           '<button class="btn btn-primary" data-action="e-publish" disabled><i class="ph-bold ph-rocket-launch"></i>确认发布</button>',
-          '', '逐项核对后发布 · 发布后同一员工 ID 用于场景 4'));
+          '', ''));
         st.tested = true;
       });
     }
@@ -217,12 +215,11 @@
       const st = S();
       st.alert = true; st.alertQueued = true; st.beats[1] = true;
       C.setClock('09:42');
-      const body = aiMsg(proactive ? '电课值班工程师 · 12/09 09:42' : '电课值班工程师', tag(proactive ? '事件触发' : '电压暂降', 'red'));
+      const body = aiMsg(proactive ? '电课值班工程师 · 12/09 09:42' : '电课值班工程师', tag(proactive ? '自动推送' : '电压暂降', 'red'));
       await stream(body, `检测到**电压暂降事件**：3 个 PQ 监测点于 09:42:17 同时告警，已匹配触发规则并创建分析任务 **${TASK}**。`, id);
-      append(body, `<div class="card red">
+      append(body, `<div class="card red" data-alert="sag">
         <div class="card-head">
-          <div><div class="card-kicker"><i class="ph-fill ph-siren"></i>EEO 告警 · 电压暂降</div><div class="card-title">110kV 进线 A 相电压暂降</div><div class="card-sub">09:42:17 · 3 个监测点告警已聚合为 1 个事件 · 单线图多处爆红</div></div>
-          <span class="pill red">分析中</span>
+          <div><div class="card-kicker"><span class="pill red">分析中</span>电压暂降事件</div><div class="card-title">110kV 进线 A 相电压暂降</div><div class="card-sub">09:42:17 起 3 个监测点同时告警，已聚合为 1 个事件。</div></div>
         </div>
         <div class="card-body">
           <div class="kpis">${kpi('red', 'ph-arrow-down', '残余电压', '68<small>% Un</small>', '最深 · PQ-110-IN')}${kpi('orange', 'ph-timer', '持续时间', '120<small>ms</small>', 'A 相')}${kpi('cyan', 'ph-broadcast', '告警监测点', '3<small>个</small>', '5 秒窗口聚合')}</div>
@@ -291,8 +288,7 @@
       const loss = [['产能损失', 24.1], ['在制品报废（12 片）', 11.3], ['能耗与重启', 1.8], ['人工', 1.4]];
       append(body, `<div class="card orange">
         <div class="card-head">
-          <div><div class="card-kicker"><i class="ph-fill ph-buildings"></i>设备与经济影响</div><div class="card-title">实际影响：Fab2 光刻区停机 46 分钟</div><div class="card-sub">以停机与恢复记录验证，未将下游设备默认视为停机</div></div>
-          <span class="pill orange">¥38.6 万</span>
+          <div><div class="card-kicker"><span class="pill orange">¥38.6 万</span>设备与经济影响</div><div class="card-title">实际影响：Fab2 光刻区停机 46 分钟</div><div class="card-sub">以停机与恢复记录验证，未将下游设备默认视为停机。</div></div>
         </div>
         <div class="card-body">
           <div class="block"><div class="block-title"><i class="ph-fill ph-tree-structure"></i>工业语义关系链</div>
@@ -376,6 +372,7 @@
         receipt(body, '建议跟进：评估 Fab2 光刻区关键设备加装动态电压恢复器（DVR），并与供电公司核实上游变电站检修计划。', 'info');
         toast('报告已推送 · 暂降分析任务完成', 'ph-paper-plane-tilt');
         C.emit('elec-sag-pushed', { task: TASK });
+        C.resolveAlert('sag');
       });
     }
 
@@ -439,7 +436,7 @@
           ? gateCard('push', '复核并推送报告', ['溯源结论与波形、SOE、拓扑证据一致', '经济损失口径与成本参数一致', '接收对象：动力科经理、设备科经理、厂长'],
             '<button class="btn btn-primary" data-action="e-push" disabled><i class="ph-bold ph-paper-plane-tilt"></i>确认推送</button><button class="btn btn-ghost" data-action="e-back"><i class="ph-bold ph-arrow-u-up-left"></i>退回补充分析</button>', '', '推送属于对外操作 · 需电课经理复核')
           : gateCard('publish', '发布数字员工 · 电课值班工程师', ['岗位、监控范围与 7×24 值守时间无误', '权限边界：禁止设备控制与开关操作', `汇报对象与 ${st.escalate} 分钟升级规则无误`],
-            '<button class="btn btn-primary" data-action="e-publish" disabled><i class="ph-bold ph-rocket-launch"></i>确认发布</button>', '', '逐项核对后发布 · 发布后同一员工 ID 用于场景 4'));
+            '<button class="btn btn-primary" data-action="e-publish" disabled><i class="ph-bold ph-rocket-launch"></i>确认发布</button>', '', ''));
       });
     }
     function toggleGate(b) {

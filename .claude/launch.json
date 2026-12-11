@@ -7,9 +7,7 @@
       "runtimeArgs": [
         "-m",
         "http.server",
-        "5178",
-        "--directory",
-        "prototype"
+        "5178"
       ],
       "port": 5178
     },
@@ -19,9 +17,7 @@
       "runtimeArgs": [
         "-m",
         "http.server",
-        "5179",
-        "--directory",
-        "prototype"
+        "5179"
       ],
       "port": 5179
     }

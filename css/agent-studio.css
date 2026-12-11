@@ -15,6 +15,7 @@
   --line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.16);
   --panel:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));
   --sheet:linear-gradient(180deg,#13283c,#0d1e2e);
+  --panel-chat:linear-gradient(180deg,rgba(17,34,51,.92) 0%,rgba(11,23,36,.94) 100%); /* = AI 助手 panel (chat.css --panel-shell) */
   --surface-1:rgba(255,255,255,.035);--surface-2:rgba(255,255,255,.06);--surface-3:rgba(255,255,255,.1);
   --input-bg:rgba(0,0,0,.22);
   --tab-shell:rgba(255,255,255,.025);
@@ -37,6 +38,7 @@
   --line:rgba(15,35,55,.10);--line-strong:rgba(15,35,55,.18);
   --panel:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.68));
   --sheet:linear-gradient(180deg,#ffffff,#f5f8fb);
+  --panel-chat:linear-gradient(180deg,rgba(255,255,255,.94) 0%,rgba(246,249,252,.96) 100%);
   --surface-1:rgba(15,35,55,.03);--surface-2:rgba(15,35,55,.055);--surface-3:rgba(15,35,55,.09);
   --input-bg:rgba(255,255,255,.85);
   --tab-shell:rgba(255,255,255,.7);
@@ -148,6 +150,8 @@ textarea {font:inherit;color:var(--text-title)}
 .as .page.home .hero {margin-bottom:22px}
 /* The hero is its own stacking context (entrance animation), so lift the whole block above the KPI tiles — otherwise the greeting's role dropdown paints behind them */
 .as .page.home .hero {position:relative;z-index:20}
+/* An open header / greeting picker sits above the AI 助手 panel and its dock (z 66–68) */
+.as .topbar:has(.pick.open),.as .page.home .hero:has(.pick.open) {z-index:90}
 .as .page.home .kpis {grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:26px}
 .as .attn-n {height:22px;padding:0 9px;border-radius:999px;display:inline-flex;align-items:center;background:var(--orange-soft);color:var(--orange);font-size:.74rem;font-weight:800}
 .as .page.home .home-foot {padding-top:26px} /* last row of the centred 总览 column: 新建数字员工 / 新建任务 */
@@ -314,7 +318,7 @@ textarea {font:inherit;color:var(--text-title)}
 .as .kpi-btn:hover .kpi-more,.as .kpi-btn:focus-visible .kpi-more {opacity:1}
 .as .modal.kov {width:min(1040px,100%)}
 .as .kov .m-head .kpi-icon {margin-top:2px}
-.as .kov-body {display:flex;flex-direction:column;gap:16px;background:var(--surface-1)}
+.as .kov-body {display:flex;flex-direction:column;gap:16px} /* no tint: the whole overlay shows the AI 助手 panel background */
 .as .kov-grid {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;align-items:start}
 .as .kov .panel {box-shadow:none;backdrop-filter:none}
 /* Moved from the old homepage panels: collaboration flow, schedule, activity feed */
@@ -367,6 +371,7 @@ textarea {font:inherit;color:var(--text-title)}
 .as .attn-title {display:flex;align-items:center;gap:8px;font-weight:900;color:var(--text-title);flex-wrap:wrap}
 .as .attn-text {font-size:.82rem;color:var(--text-primary);margin-top:4px}
 .as .attn-meta {display:flex;align-items:center;gap:10px;margin-top:8px;font-size:.72rem;color:var(--text-dim);font-weight:700}
+.as .attn-meta .tc-who {margin-left:-4px;margin-right:10px} /* 6px after the avatars, 20px before the source */
 .as .attn-acts {display:flex;flex-direction:column;gap:6px;flex:none}
 .as .row {display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:12px;transition:background .16s ease;width:100%}
 .as button.row:hover,
@@ -424,19 +429,33 @@ textarea {font:inherit;color:var(--text-title)}
 .as .combo:hover {transform:translateY(-2px);border-color:var(--line-strong)}
 .as .combo-name {font-weight:900;color:var(--text-title);display:flex;align-items:center;gap:8px}
 .as .combo-name i {color:var(--purple)}
+.as .combo-name .combo-go {margin-left:auto;gap:4px;font-size:.78rem} /* action on the title row, right side */
+.as .combo-name .combo-go i {color:inherit}
 .as .combo-desc {font-size:.76rem;color:var(--text-secondary)}
 .as .combo .link {margin-top:auto}
 .as .combo .link i {transition:transform .2s}
 .as .combo:hover .link i {transform:translateX(4px)}
+.as .sec-head {margin:0 0 14px}
+.as .sec-h {display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:800;color:var(--text-title)} /* section title */
+.as .sec-sub {margin-top:3px;font-size:.78rem;font-weight:600;color:var(--text-secondary)} /* sits under the title text */
 .as .sec-label {font-size:.72rem;font-weight:800;color:var(--text-secondary);letter-spacing:.1em;text-transform:uppercase;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 .as .toolbar {display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
 .as .sgrid {display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+/* 工作区 pages (任务 / Skills / 数字员工): more air between sections */
+.as .studio-main > .main-head {margin-bottom:28px}
+.as .studio-main > .combos {margin-bottom:40px}
+.as .studio-main > .sec-head {margin-bottom:16px}
+.as .studio-main > .toolbar {margin-bottom:22px}
 .as .scard {display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);transition:transform .3s cubic-bezier(.22,1,.36,1),border-color .2s;min-height:164px}
 .as .scard:hover {transform:translateY(-3px);border-color:var(--line-strong)}
 .as .sc-top {display:flex;gap:12px;align-items:center}
 .as .sicon {width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex:none}
 .as .sc-name {font-weight:900;color:var(--text-title);font-size:.94rem}
-.as .sc-cat {font-size:.7rem;font-weight:800;color:var(--text-dim)}
+.as .sc-cat {display:flex;align-items:center;gap:6px;font-size:.7rem;font-weight:800;color:var(--text-dim)}
+/* 跨场景: quiet grey tag in the card's top-right corner */
+.as .scard {position:relative}
+.as .sc-reuse {position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--text-secondary);font-size:.66rem;font-weight:700}
+.as .sc-foot .tc-who {margin-left:-2px} /* 6px after the avatars, as on 总览 */
 .as .sc-desc {font-size:.78rem;color:var(--text-secondary);line-height:1.55;flex:1}
 .as .sc-foot {display:flex;align-items:center;gap:8px;font-size:.72rem;font-weight:700;color:var(--text-secondary)}
 .as .reuse {margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--green);font-weight:800}
@@ -483,14 +502,21 @@ textarea {font:inherit;color:var(--text-title)}
 .as .tc-note {font-size:.72rem;color:var(--text-secondary);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .as .cal-head {display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .as .cal-head b {font-size:1rem}
-.as .cal-grid {border:1px solid var(--line);border-radius:18px;overflow:hidden} /* one panel, no background */
+.as .cal-head .icon-btn {width:30px;height:30px;font-size:13px} /* same height as the 本周 button */
+.as .cal-grid {border:1px solid var(--line);border-radius:18px;overflow:clip} /* one panel, no background; clip (not hidden) keeps the header sticky */
+.as .cal-nav {display:flex;align-items:center;gap:4px}
+.as .cal-nav > button {background:none;border-color:transparent;box-shadow:none} /* plain: no fill, no outline */
+.as .cal-nav > button:hover {background:var(--surface-2)}
+.as .cal-nav > .icon-btn {width:22px}
+.as .cal-nav > .btn {padding:0 6px}
 .as .cg-head,.as .cg-body {display:grid;grid-template-columns:var(--cols,56px repeat(7,minmax(0,1fr)))} /* today's column is wider */
-.as .cg-head {border-bottom:1px solid var(--line)}
-.as .cg-day {display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border-left:1px solid var(--line)} /* weekday above date */
+.as .cg-head {border-bottom:1px solid var(--line);position:sticky;top:0;z-index:6;background:var(--bg-top)} /* pinned while the week scrolls inside the grid */
+.as .cal-grid.is-fit {overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+.as .cg-day {display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 10px;border-left:1px solid var(--line)} /* weekday above date */
 .as .cg-day span {font-size:.7rem;font-weight:800;color:var(--text-secondary)}
-.as .cg-day b {font-size:1.25rem;font-weight:800;line-height:1;width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+.as .cg-day b {font-size:.86rem;font-weight:800;line-height:1.2;color:var(--text-title)} /* digits read the same size as the weekday above */
 .as .cg-day.today span {color:var(--cyan)}
-.as .cg-day.today b {background:var(--cyan);color:var(--bg-top)}
+.as .cg-day.today b {color:var(--cyan)} /* today: blue number, no circle */
 .as .cg-body {position:relative}
 .as .cg-times {position:relative}
 .as .cg-times span {position:absolute;right:8px;transform:translateY(-50%);font-size:.66rem;font-weight:700;color:var(--text-dim);font-variant-numeric:tabular-nums}
@@ -501,10 +527,10 @@ textarea {font:inherit;color:var(--text-title)}
 /* task blocks: placed by start time (inline top/height/lane) */
 .as .cg-span {position:absolute;left:0;right:0;z-index:0;background:color-mix(in srgb,var(--cyan) 16%,transparent);box-shadow:inset 0 1px 0 var(--cyan-ring),inset 0 -1px 0 var(--cyan-ring);opacity:0;pointer-events:none;transition:opacity .16s ease} /* true time slot of a stacked task */
 .as .cg-span.hover,.as .cg-span.sel {opacity:1}
-.as .ci {position:absolute;z-index:1;left:3px;right:3px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:8px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--text-dim);overflow:hidden;text-align:left;transition:filter .16s ease}
+.as .ci {position:absolute;z-index:1;left:3px;right:3px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:2px 8px;line-height:1.2;border-radius:8px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--text-dim);overflow:hidden;text-align:left;transition:filter .16s ease}
 .as .ci:hover {filter:brightness(1.15)}
 .as .ci-time {flex:none;font-size:.66rem;font-weight:800;color:var(--text-secondary);font-variant-numeric:tabular-nums}
-.as .ci-title {flex:1;min-width:0;font-size:.72rem;font-weight:800;color:var(--text-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as .ci-title {max-width:100%;min-width:0;font-size:.72rem;font-weight:800;color:var(--text-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .as .ci.s-running {border-left-color:var(--cyan)}
 .as .ci.s-confirm {border-left-color:var(--orange)}
 .as .ci.s-error {border-left-color:var(--red)}
@@ -597,7 +623,7 @@ textarea {font:inherit;color:var(--text-title)}
 .as .mwrap {position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px}
 .as .mwrap>.scrim {position:absolute;z-index:0}
 .as #dialog-root .mwrap {z-index:90}
-.as .modal {position:relative;z-index:1;background:var(--sheet);border:1px solid var(--line-strong);border-radius:22px;box-shadow:var(--shadow-modal);animation:modalIn .46s cubic-bezier(.22,1,.36,1) both;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 48px);width:min(820px,100%)}
+.as .modal {position:relative;z-index:1;background:var(--panel-chat);backdrop-filter:blur(18px);border:1px solid var(--line-strong);border-radius:22px;box-shadow:var(--shadow-modal);animation:modalIn .46s cubic-bezier(.22,1,.36,1) both;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 48px);width:min(820px,100%)}
 .as .modal.small {width:min(560px,100%)}
 .as .modal.builder {width:min(1240px,100%);height:min(820px,calc(100vh - 48px));flex-direction:row}
 .as .m-head {display:flex;gap:14px;align-items:flex-start;padding:20px 22px 16px;border-bottom:1px solid var(--line)}
@@ -760,6 +786,7 @@ body.quiet .as .enter {animation:none}
 .as .combos {grid-template-columns:1fr}
 .as .studio-grid {grid-template-columns:1fr}
 .as .side {min-height:0}
+.as .studio-grid > .side {display:none} /* stacked layout: the bottom bar's 数字员工 / Skills tabs cover these */
 .as .b-chat {width:320px}
 
 }

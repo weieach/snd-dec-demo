@@ -85,7 +85,6 @@
   // ---------- Clock ----------
   function setClock(t) {
     S.clock = t;
-    $('demoClock').textContent = `12/09 ${t}`;
   }
 
   // ---------- Toast ----------
@@ -98,6 +97,7 @@
   // ---------- Panel open / close ----------
   function openChat() {
     if (S.open) return;
+    window.AgentStudio?.closePicks?.(); // header dropdowns give way to the chat
     S.open = true;
     document.body.classList.add('eeo-chat-open');
     chat.hidden = false;
@@ -144,10 +144,23 @@
     thread.appendChild(m); scrollTo(m);
     return m;
   }
+  // Relative to the demo day (12/09): today shows the time only, then 昨天 / 前天, else the date
+  const DEMO_DAY = new Date(2026, 11, 9);
+  function relTime(md, hm) {
+    const [mo, d] = md.split('/').map(Number);
+    const days = Math.round((DEMO_DAY - new Date(2026, mo - 1, d)) / 864e5);
+    return days === 0 ? hm : days === 1 ? `昨天 ${hm}` : days === 2 ? `前天 ${hm}` : `${md} ${hm}`;
+  }
   function aiMsg(meta = 'EEO AI Chat', tag = '') {
+    // Only automatic pushes carry a tag next to the sender line
+    tag = tag?.text === '自动推送' ? { text: '自动推送' } : '';
+    // A time code in the sender line ("经理助理 · 12/09 08:20") moves below the message
+    const tm = /^(.*?)\s*·\s*(\d{2}\/\d{2}) (\d{2}:\d{2})$/.exec(meta);
+    if (tm) meta = tm[1];
+    const when = tm && relTime(tm[2], tm[3]);
     const m = html(`<div class="msg msg-ai">
       <span class="msg-avatar"><i class="ph-fill ph-sparkle"></i></span>
-      <div class="msg-body"><div class="msg-meta">${meta}${tag ? ` <span class="tag ${tag.cls || ''}">${tag.text}</span>` : ''}</div></div>
+      <div class="msg-body"><div class="msg-meta">${meta}${tag ? ` <span class="tag ${tag.cls || ''}">${tag.text}</span>` : ''}</div>${tm ? `<div class="msg-time">${when}</div>` : ''}</div>
     </div>`);
     thread.appendChild(m); scrollTo(m);
     return m.querySelector('.msg-body');
@@ -157,7 +170,45 @@
     body.appendChild(n); scrollTo(n);
     mountCharts(n);
     markExpandable(n);
+    if (n.matches?.('[data-alert]')) renderStatus();
     return n;
+  }
+
+  // ---------- Header status: 空闲 / 执行中… / N 条预警 ----------
+  // Warning cards carry data-alert; a scenario marks one resolved with resolveAlert(key).
+  // When more than one state applies (busy while a warning is open), the line flips between them.
+  let statusKey = '', statusFlip = 0, statusTimer = 0;
+  const activeAlerts = () => [...thread.querySelectorAll('[data-alert]:not([data-alert-done])')];
+  function renderStatus() {
+    const n = activeAlerts().length;
+    const states = [];
+    if (S.busy) states.push(['run', '执行中…']);
+    if (n) states.push(['warn', `${n} 条预警（点击定位）`]);
+    if (!states.length) states.push(['idle', '空闲']);
+    clearInterval(statusTimer);
+    if (states.length > 1) statusTimer = setInterval(() => { statusFlip++; paintStatus(states); }, 2800);
+    paintStatus(states);
+  }
+  function paintStatus(states) {
+    const [kind, text] = states[statusFlip % states.length];
+    const el = $('chatStatus');
+    if (!el || statusKey === kind + text) return;
+    statusKey = kind + text;
+    el.className = `chat-status is-${kind}`;
+    el.title = kind === 'warn' ? '查看预警' : '';
+    el.innerHTML = `<span class="cs-dot"></span><span class="cs-text">${text}</span>`;
+  }
+  function resolveAlert(key) {
+    thread.querySelectorAll(`[data-alert="${key}"]`).forEach((c) => c.setAttribute('data-alert-done', ''));
+    renderStatus();
+  }
+  function goToAlert() {
+    const card = activeAlerts().pop();
+    if (!card) return;
+    // Land on the message that carries the card (its sender line and text), not the card itself
+    const anchor = card.closest('.msg') || card;
+    thread.scrollTop += anchor.getBoundingClientRect().top - thread.getBoundingClientRect().top - 10;
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
   }
   async function typing(body, ms, id) {
     const t = append(body, '<div class="typing"><i></i><i></i><i></i></div>');
@@ -180,7 +231,7 @@
   async function steps(body, title, list, id) {
     const card = append(body, `<div class="steps">
       <div class="steps-head"><span>${title}</span><span class="timer"><i class="ph ph-clock"></i><span>工作中… (0.0s)</span></span></div>
-      ${list.map((s) => `<div class="step"><span class="s-icon"></span><span>${s[0]}</span><span class="s-src">${s[1]}</span></div>`).join('')}
+      ${list.map((s) => `<div class="step"><span class="s-icon"></span><span>${s[0]}</span></div>`).join('')}
       <div class="steps-bar"><i></i></div>
     </div>`);
     const rows = card.querySelectorAll('.step'), timer = card.querySelector('.timer span'), bar = card.querySelector('.steps-bar i');
@@ -196,7 +247,7 @@
       }
     } finally { clearInterval(tick); }
     card.classList.add('is-done');
-    card.querySelector('.timer').innerHTML = `<i class="ph-fill ph-check-circle"></i><span>已完成 · 用时 ${((performance.now() - t0) / 1000).toFixed(1)}s</span>`;
+    card.querySelector('.timer').innerHTML = `<span>用时 ${((performance.now() - t0) / 1000).toFixed(1)}s</span>`;
   }
   function receipt(body, text, kind = '') {
     const icon = kind === 'warn' ? 'ph-warning-circle' : kind === 'info' ? 'ph-info' : 'ph-check-circle';
@@ -213,6 +264,7 @@
     finally { if (id === runId) { S.busy = false; setBusy(false); renderChips(); } }
   }
   function setBusy(b) {
+    renderStatus();
     $('sendBtn').disabled = b;
     chipsEl.style.opacity = b ? 0.45 : 1;
     chipsEl.style.pointerEvents = b ? 'none' : '';
@@ -220,6 +272,7 @@
 
   // ---------- Todo strip ----------
   function renderTodos(flashId) {
+    if (!todoStrip) return;
     todoStrip.hidden = SCN !== 'semi' || !S.beats[0];
     if (todoStrip.hidden) return;
     todoItems.innerHTML = S.todos.map((t) => `
@@ -260,9 +313,8 @@
   // Header copy + composer placeholder come from the active scenario
   function renderChrome() {
     const sc = SC();
-    $('chatAgent').textContent = sc.agentLine;
     input.placeholder = sc.placeholder;
-    renderChips(); renderTodos();
+    renderChips(); renderTodos(); renderPins(); renderStatus();
   }
 
   // ---------- Composer ----------
@@ -302,7 +354,7 @@
   }
 
   // ==========================================================
-  // Beat 0 · 08:20 厂务运行晨报（经理助理主动推送）
+  // Beat 0 · 08:20 厂务运行晨报（经理助理自动推送）
   // ==========================================================
   function pushMorning() {
     setClock('08:20');
@@ -321,50 +373,39 @@
       return;
     }
     S.beats[0] = true;
-    const body = aiMsg(proactive ? '经理助理 · 12/09 08:20' : '经理助理', { text: proactive ? '主动推送' : '厂务运行日报' });
+    const body = aiMsg(proactive ? '经理助理 · 12/09 08:20' : '经理助理', { text: proactive ? '自动推送' : '厂务运行日报' });
     await typing(body, 650, id);
     await stream(body, '早上好！过去 12 小时厂务运行日报已生成：**四科室整体正常**，无告警、无新增工单；今日 **2 项重点待办**已为你排程。', id);
     const card = append(body, `
-      <div class="card" data-report="morning" data-dock-only hidden>
+      <div class="card" data-report="morning" data-dock-only data-dock-icon="ph-sun-horizon" hidden>
         <div class="card-head">
           <div>
-            <div class="card-kicker"><i class="ph-fill ph-sun-horizon"></i>经理助理 · 厂务运行日报</div>
-            <div class="card-title">过去 12 小时 20:00–08:00</div>
-            <div class="card-sub">12/09 08:20 自动推送 · 汇总水、电、气化、机械四科室与 EHS 信息</div>
+            <div class="card-title">厂务运行日报</div>
+            <div class="card-sub">12/09 08:20</div>
           </div>
-          <span class="pill green"><span class="dot dot-green"></span>整体正常 · 待办 2 项</span>
         </div>
         <div class="card-body">
-          <div class="kpis six">
-            ${kpi('green', 'ph-buildings', '四科室运行', '正常', '水 · 电 · 气化 · 机械', true)}
-            ${kpi('cyan', 'ph-bell-simple', '告警', '0', '过去 12 小时')}
-            ${kpi('cyan', 'ph-clipboard-text', '工单', '0', '无新增工单')}
+          <p class="card-lead">过去 12 小时（20:00–08:00）四科室运行平稳，无告警、无新增工单，废水与废气排放达标。全厂用电 236 MWh，环比下降 1.2%。目前仍有 2 项隐患未闭环，其中危废暂存区标识整改今日到期；今日 2 项重点待办已排程，14:45 另有一项承包商高风险作业需现场监督。</p>
+          <div class="kpis four">
+            ${kpi('cyan', 'ph-bell-simple', '告警 / 工单', '0 / 0', '过去 12 小时 · 无新增工单')}
             ${kpi('orange', 'ph-warning', '未闭环隐患', '2', '1 项今日到期', true)}
             ${kpi('purple', 'ph-lightning', '全厂用电', '236<small>MWh</small>', '环比 <span class="down">-1.2%</span>')}
             ${kpi('green', 'ph-leaf', '环保排放', '达标', '废水 / 废气在线监测', true)}
           </div>
-          <div class="grid-2 stack-narrow">
-            <div class="block">
-              <div class="block-title"><i class="ph-fill ph-squares-four"></i>四科室运行摘要</div>
-              <div class="dept-list">
-                ${DATA.depts.map((d) => `<div class="dept"><b>${d.name}</b><span>${d.text}</span><i class="ph-fill ph-check-circle ok"></i></div>`).join('')}
-              </div>
-            </div>
-            <div class="block">
-              <div class="block-title"><i class="ph-fill ph-list-checks"></i>今日重点待办</div>
-              <div class="todo-list">
-                <div class="todo-row"><span class="prio high">高</span><span class="tr-main"><b>09:00</b> 发送能评报表<span class="tr-sub">AI Chat 生成用电量报表</span></span></div>
-                <div class="todo-row"><span class="prio high">高</span><span class="tr-main"><b>10:00</b> 检查前日隐患整改<span class="tr-sub">AI Chat 查询整改进度</span></span></div>
-                <div class="todo-row"><span class="prio mid">中</span><span class="tr-main"><b>14:45</b> 高风险作业监督<span class="tr-sub">承包商作业 · 现场人工</span></span></div>
-              </div>
+          <div class="block flat">
+            <div class="block-title"><i class="ph-fill ph-list-checks"></i>今日重点待办</div>
+            <div class="todo-list">
+              <button class="todo-row entry" data-action="ask2"><span class="prio high">高</span><span class="tr-main"><b>09:00</b> 发送能评报表<span class="tr-sub">AI Chat 生成用电量报表</span></span><i class="ph-bold ph-caret-right entry-go"></i></button>
+              <button class="todo-row entry" data-action="ask3"><span class="prio high">高</span><span class="tr-main"><b>10:00</b> 检查前日隐患整改<span class="tr-sub">AI Chat 查询整改进度</span></span><i class="ph-bold ph-caret-right entry-go"></i></button>
+              <button class="todo-row entry" data-action="note-tip" data-tip="14:45 高风险作业监督 · 已设置开工前 15 分钟提醒"><span class="prio mid">中</span><span class="tr-main"><b>14:45</b> 高风险作业监督<span class="tr-sub">承包商作业 · 现场人工</span></span><i class="ph-bold ph-caret-right entry-go"></i></button>
             </div>
           </div>
-          <div class="block">
+          <div class="block flat">
             <div class="block-title"><i class="ph-fill ph-eye"></i>今日关注</div>
             <div class="watch-list">
-              <div><span class="dot dot-orange"></span>危废暂存区标识整改今日到期</div>
-              <div><span class="dot dot-cyan"></span>13:30 跨部门风险评审</div>
-              <div><span class="dot dot-gold"></span>午后雷雨预警，关注排水与防雷</div>
+              <button class="entry" data-action="ask3"><span class="dot dot-orange"></span>危废暂存区标识整改今日到期<i class="ph-bold ph-caret-right entry-go"></i></button>
+              <button class="entry" data-action="note-tip" data-tip="13:30 跨部门风险评审 · 已加入日程提醒"><span class="dot dot-cyan"></span>13:30 跨部门风险评审<i class="ph-bold ph-caret-right entry-go"></i></button>
+              <button class="entry" data-action="note-tip" data-tip="已开启雷雨预警跟踪，预警升级时第一时间提醒你"><span class="dot dot-gold"></span>午后雷雨预警，关注排水与防雷<i class="ph-bold ph-caret-right entry-go"></i></button>
             </div>
           </div>
         </div>
@@ -375,10 +416,25 @@
           
         </div>
       </div>`);
-    append(body, '<button class="btn btn-ghost" data-action="ask0"><i class="ph ph-sun-horizon"></i>查看晨报</button>');
+    append(body, '<button class="btn btn-ghost" data-action="pin" data-pin="morning"><i class="ph ph-sun-horizon"></i>查看晨报</button>');
     renderTodos();
+    renderPins();
     if (S.open) openDock(card);
   }
+  // Reports pinned under the chat header once generated: one click opens them, even mid-run
+  function renderPins() {
+    const strip = $('pinStrip');
+    // Only reports the user has opened and then closed: never shown while the panel is up
+    const reports = [...thread.querySelectorAll('[data-report][data-dock-only][data-seen]')].filter((c) => c !== docked);
+    const was = strip.hidden;
+    strip.hidden = !reports.length;
+    if (was && !strip.hidden) { strip.classList.remove('is-in'); void strip.offsetWidth; strip.classList.add('is-in'); }
+    strip.innerHTML = reports.map((c) => `<button class="pin-pill" data-action="pin" data-pin="${c.dataset.report}">
+      <i class="ph ${c.dataset.dockIcon || 'ph-file-text'}"></i>${c.querySelector('.card-title')?.textContent || '报告'}<span>${c.querySelector(':scope > .card-head .card-sub')?.textContent.split(' ').pop() || ''}</span></button>`).join('');
+  }
+  // Download pill: pick the format from a small menu
+  const dlPick = (name) => `<details class="dl-pick"><summary class="btn btn-ghost"><i class="ph-bold ph-download-simple"></i>下载<i class="ph-bold ph-caret-down dl-caret"></i></summary>
+    <div class="dl-menu"><button data-action="download" data-file="${name}.xlsx"><i class="ph-bold ph-microsoft-excel-logo"></i>Excel</button><button data-action="download" data-file="${name}.pdf"><i class="ph-bold ph-file-pdf"></i>PDF</button></div></details>`;
   function kpi(color, icon, label, value, sub, colored = false) {
     return `<div class="kpi ${color}">
       <div class="kpi-label"><i class="ph-fill ${icon}"></i>${label}</div>
@@ -467,8 +523,6 @@
       S.beats[2] = true;
       const body = aiMsg('EEO AI Chat', { text: '待办 1 · 发送能评报表' });
       await typing(body, 500, id);
-      await stream(body, '已识别你的需求，参数如下（**可点击修改**）：', id);
-      append(body, recogChips());
       await steps(body, '生成能评报表', [
         ['识别周期 / 对象 / 指标', '意图识别'],
         ['查询授权范围内用电数据', 'EEO 用电数据'],
@@ -484,9 +538,7 @@
             <div>
               <div class="card-kicker"><i class="ph-fill ph-file-xls"></i>能评报表 · 预览</div>
               <div class="card-title">2026 年 11 月全厂分科室用电量报表</div>
-              <div class="card-sub">对比 10 月 · 单位 MWh · 数据来源 EEO 计量（授权范围）</div>
             </div>
-            <span class="pill orange">待发送</span>
           </div>
           <div class="card-body">
             <div class="kpis">
@@ -500,6 +552,7 @@
                 <div class="chart-legend"><span><i style="background:var(--chart-base)"></i>10 月</span><span><i style="background:var(--green)"></i>11 月</span></div>
               </div>
               <div class="chart-wrap" data-chart="bars"></div>
+              <div class="chart-note">数据来源 EEO 计量（授权范围）</div>
             </div>
             <table class="tbl" data-table="energy">
               <thead><tr><th>科室</th><th class="num">11月 (MWh)</th><th class="num">10月 (MWh)</th><th class="num">环比</th></tr></thead>
@@ -508,8 +561,7 @@
             </table>
           </div>
           <div class="card-foot">
-            <button class="btn btn-ghost" data-action="download" data-file="11月分科室用电量报表.xlsx"><i class="ph-bold ph-microsoft-excel-logo"></i>下载 Excel</button>
-            <button class="btn btn-ghost" data-action="download" data-file="11月分科室用电量报表.pdf"><i class="ph-bold ph-file-pdf"></i>下载 PDF</button>
+            ${dlPick('11月分科室用电量报表')}
             <button class="btn btn-primary" data-action="mail"><i class="ph-bold ph-envelope-simple"></i>邮件发送</button>
             
           </div>
@@ -534,10 +586,9 @@
       await stream(body, '邮件已代拟，请确认收件人与内容。**未经你确认不会发送。**', id);
       const tot = DATA.energy.reduce((a, d) => a + d.nov, 0);
       append(body, `
-        <div class="card gold" data-card="mail">
+        <div class="card gold" data-hitl data-card="mail">
           <div class="card-head">
             <div>
-              <div class="card-kicker"><i class="ph-fill ph-hand-pointing"></i>需要你确认 · 人工节点</div>
               <div class="card-title">发送能评报表</div>
             </div>
             <span class="pill gold">待确认</span>
@@ -568,7 +619,6 @@
       card.querySelectorAll('.card-foot .btn').forEach((b) => (b.disabled = true));
       btn.disabled = false; btn.classList.add('is-done'); btn.innerHTML = '<i class="ph-bold ph-check"></i>已发送';
       card.querySelector('.pill').className = 'pill green'; card.querySelector('.pill').textContent = '已发送';
-      document.querySelectorAll('.card .pill.orange').forEach((p) => { if (p.textContent === '待发送') { p.className = 'pill green'; p.textContent = '已发送'; } });
       const body = aiMsg('EEO AI Chat');
       await typing(body, 700, id);
       setClock('10:42');
@@ -672,10 +722,9 @@
       const body = aiMsg('EEO AI Chat', { text: '人工确认', cls: 'cyan' });
       await typing(body, 500, id);
       append(body, `
-        <div class="card gold">
+        <div class="card gold" data-hitl>
           <div class="card-head">
             <div>
-              <div class="card-kicker"><i class="ph-fill ph-hand-pointing"></i>需要你确认 · 人工节点</div>
               <div class="card-title">通知责任人跟进 · 2 项</div>
             </div>
             <span class="pill gold">待确认</span>
@@ -723,7 +772,7 @@
     if (!S.beats[0]) { S.beats[0] = true; renderTodos(); }
     S.beats[4] = true;
     const done = S.todos.filter((t) => t.done).length;
-    const body = aiMsg(proactive ? '经理助理 · 12/09 17:20' : '经理助理', { text: proactive ? '主动推送' : '晚报汇总' });
+    const body = aiMsg(proactive ? '经理助理 · 12/09 17:20' : '经理助理', { text: proactive ? '自动推送' : '晚报汇总' });
     await typing(body, 650, id);
     await stream(body, `今日晚报汇总：厂务运行平稳，**${done}/${S.todos.length}** 项重点待办已完成；${S.hazardNotified ? '2 项隐患仍在跟踪。' : '仍有事项待处理，已顺延至明日计划。'}`, id);
     const t1 = S.todos[0], t2 = S.todos[1];
@@ -822,11 +871,12 @@
     return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
   };
   function drawBars(c, W) {
-    const H = 176, m = { l: 40, r: 6, t: 16, b: 24 };
+    const H = 182, m = { l: 40, r: 6, t: 22, b: 24 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b, max = 4000;
     const band = iw / DATA.energy.length, bw = Math.min(20, band / 3.2), gap = 2;
     const y = (v) => m.t + ih - (v / max) * ih;
-    let s = `<svg width="${W}" height="${H}" role="img" aria-label="分科室 10 月与 11 月用电量对比柱状图">`;
+    let s = `<svg width="${W}" height="${H}" role="img" aria-label="分科室 10 月与 11 月用电量对比柱状图（MWh）">`;
+    s += `<text x="${m.l - 8}" y="9" text-anchor="end" font-size="10" font-weight="800" style="fill:var(--text-dim)">MWh</text>`;
     for (let v = 0; v <= max; v += 1000) {
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--chart-grid)" stroke-width="1"/>`;
       s += `<text x="${m.l - 8}" y="${y(v) + 3.5}" text-anchor="end" font-size="10" font-weight="700" style="fill:var(--text-dim)">${fmt(v)}</text>`;
@@ -922,11 +972,11 @@
   // re-renders when the source card changes, and its buttons act on the
   // source card, so both views stay in step.
   // ==========================================================
-  const eeoRoot = $('eeo'), dock = $('dock'), dockBody = $('dockBody');
+  const eeoRoot = $('eeo'), dock = $('dock'), dockBody = $('dockBody'), dockFoot = $('dockFoot');
   let docked = null, dockMO = null, dockTimer = 0;
   // Result cards only: not human-in-the-loop prompts or bare action cards
   const isExpandable = (c) => !!c.closest('#thread') && !!c.querySelector(':scope > .card-body')
-    && !c.matches('[data-await]') && !c.querySelector('.card-kicker .ph-hand-pointing');
+    && !c.matches('[data-await], [data-hitl]');
   function markExpandable(n) {
     const list = n.matches?.('.card') ? [n] : [...(n.querySelectorAll?.('.card') || [])];
     list.forEach((c) => {
@@ -945,6 +995,7 @@
   function renderDock(first) {
     if (!docked) return;
     const top = first ? 0 : dockBody.scrollTop;
+    const opened = first ? [] : [...dockBody.querySelectorAll('details')].map((d) => d.open);
     const clone = docked.cloneNode(true);
     clone.classList.remove('is-docked', 'is-expandable', 'flash');
     clone.classList.add('is-dock-clone');
@@ -959,21 +1010,40 @@
       // The dock supplies the report shell and title; render its sections directly.
       clone.querySelector('.card-kicker')?.remove();
       clone.querySelector('.card-title')?.remove();
+      clone.querySelector(':scope > .card-head .card-sub')?.remove();
+      // Nothing left in the head once the dock header has its text: drop it
+      const head = clone.querySelector(':scope > .card-head');
+      if (head && !head.textContent.trim()) head.remove();
+      // Actions sit in a footer pinned to the bottom of the panel, outside the scroller.
+      const foot = clone.querySelector(':scope > .card-foot');
+      dockFoot.replaceChildren(...(foot ? [foot] : []));
       dockBody.replaceChildren(...clone.childNodes);
-    } else dockBody.replaceChildren(clone);
+    } else { dockFoot.replaceChildren(); dockBody.replaceChildren(clone); }
+    dockFoot.hidden = !dockFoot.childElementCount;
+    dockBody.querySelectorAll('details').forEach((d, i) => { if (opened[i]) d.open = true; });
     $('dockKicker').innerHTML = docked.querySelector('.card-kicker')?.innerHTML || '';
     $('dockTitle').textContent = docked.querySelector('.card-title')?.textContent || '详情';
+    const mark = $('dockMark'), ic = standalone && docked.dataset.dockIcon;
+    mark.hidden = !ic; mark.innerHTML = ic ? `<i class="ph-fill ${ic}"></i>` : '';
+    $('dockSub').textContent = standalone ? (docked.querySelector(':scope > .card-head .card-sub')?.textContent || '') : '';
     mountCharts(dockBody);
     dockBody.scrollTop = top;
   }
+  // Reports open in the dock panel; any other result card floats on its own (see floatCard)
   function openDock(card) {
     if (!card) return;
-    if (docked === card) { closeDock(); return; }
+    if (card.hasAttribute('data-dock-only')) openReport(card); else floatCard(card);
+  }
+  function closeDock() { closeReport(); closeFloats(); }
+  function openReport(card) {
+    if (docked === card) { closeReport(); return; }
+    closeFloats();
     // The slot holds one panel: an open Studio drawer gives way to the card
     if (document.body.classList.contains('has-drawer')) window.AgentStudio?.closeDrawer?.();
     docked?.classList.remove('is-docked');
     docked = card;
     card.classList.add('is-docked');
+    card.dataset.seen = '';
     renderDock(true);
     dockMO?.disconnect();
     dockMO = new MutationObserver((list) => {
@@ -990,31 +1060,115 @@
       setTimeout(() => dock.classList.remove('is-entering'), 420);
     }
     eeoRoot.classList.add('has-dock');
+    renderPins();
   }
-  function closeDock() {
+  function closeReport() {
     if (!docked && dock.hidden) return;
     clearTimeout(dockTimer);
     dockMO?.disconnect(); dockMO = null;
     docked?.classList.remove('is-docked');
     docked = null;
-    eeoRoot.classList.remove('has-dock');
+    if (!floats.length) eeoRoot.classList.remove('has-dock');
+    renderPins();
     dock.classList.add('is-leaving');
-    setTimeout(() => { if (!docked) { dock.hidden = true; dockBody.replaceChildren(); } dock.classList.remove('is-leaving'); }, 240);
+    setTimeout(() => { if (!docked) { dock.hidden = true; dockBody.replaceChildren(); dockFoot.replaceChildren(); } dock.classList.remove('is-leaving'); }, 240);
   }
+
+  // ---------- Floating cards ----------
+  // An expanded result card is shown by itself beside the chat (no outer panel), its
+  // expand button turned into "exit fullscreen". Up to two at once; a third replaces the
+  // oldest. When they don't fit the chat panel's height, both share it and scroll.
+  const stackEl = $('dockStack');
+  let floats = []; // { src, el, mo, timer }
+  const realMutation = (list) => list.some((m) => { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; return el && !el.closest('[data-chart]'); });
+  function renderFloat(f, first) {
+    const old = f.el.firstElementChild;
+    const top = old ? old.scrollTop : 0;
+    const opened = old ? [...old.querySelectorAll('details')].map((d) => d.open) : [];
+    const clone = f.src.cloneNode(true);
+    clone.classList.remove('is-docked', 'is-expandable', 'flash');
+    clone.classList.add('is-float');
+    if (!first) clone.classList.add('no-anim');
+    clone.querySelectorAll('[data-chart]').forEach((c) => { c.innerHTML = ''; delete c.dataset.drawn; delete c.dataset.w; });
+    const ex = clone.querySelector('.card-expand');
+    if (ex) { ex.dataset.action = 'float-close'; ex.title = '退出全屏'; ex.setAttribute('aria-label', '退出全屏'); ex.innerHTML = '<i class="ph-bold ph-arrows-in-simple"></i>'; }
+    clone.querySelectorAll('details').forEach((d, i) => { if (i < opened.length) d.open = opened[i]; });
+    f.el.replaceChildren(clone);
+    mountCharts(clone);
+    clone.scrollTop = top;
+    fitStack();
+  }
+  function floatCard(card) {
+    if (floats.some((f) => f.src === card)) { closeFloat(card); return; }
+    closeReport();
+    if (document.body.classList.contains('has-drawer')) window.AgentStudio?.closeDrawer?.();
+    if (floats.length >= 2) closeFloat(floats[0].src);
+    const f = { src: card, el: html('<div class="float-slot is-entering"></div>'), mo: null, timer: 0 };
+    floats.push(f);
+    stackEl.appendChild(f.el);
+    setTimeout(() => f.el.classList.remove('is-entering'), 420);
+    card.classList.add('is-docked');
+    stackEl.hidden = false;
+    eeoRoot.classList.add('has-dock');
+    renderFloat(f, true);
+    f.mo = new MutationObserver((list) => {
+      if (!realMutation(list)) return;
+      clearTimeout(f.timer);
+      f.timer = setTimeout(() => renderFloat(f, false), 120);
+    });
+    f.mo.observe(card, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
+  }
+  function closeFloat(card) {
+    const f = floats.find((x) => x.src === card);
+    if (!f) return;
+    clearTimeout(f.timer); f.mo?.disconnect();
+    card.classList.remove('is-docked');
+    floats = floats.filter((x) => x !== f);
+    f.el.remove();
+    if (!floats.length) { stackEl.hidden = true; if (!docked) eeoRoot.classList.remove('has-dock'); }
+    fitStack();
+  }
+  function closeFloats() { [...floats].forEach((f) => closeFloat(f.src)); }
+  // Natural height when the cards fit the chat panel's height; otherwise both fill it and scroll
+  function fitStack() {
+    stackEl.classList.remove('is-fill');
+    if (!floats.length) return;
+    const need = floats.reduce((h, f) => h + f.el.scrollHeight, 0) + 10 * (floats.length - 1);
+    stackEl.classList.toggle('is-fill', need > stackEl.clientHeight + 1);
+  }
+  window.addEventListener('resize', () => fitStack());
+  // Buttons in a floating card act on its source card (same order, minus the expand button)
+  stackEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-action]');
+    if (!b) return;
+    e.stopPropagation();
+    const slot = b.closest('.float-slot');
+    const f = floats.find((x) => x.el === slot);
+    if (!f) return;
+    if (b.dataset.action === 'float-close') { closeFloat(f.src); return; }
+    const i = [...slot.querySelectorAll('[data-action]:not([data-action="float-close"])')].indexOf(b);
+    const src = [...f.src.querySelectorAll('[data-action]:not(.card-expand)')][i];
+    b.closest('details.dl-pick')?.removeAttribute('open');
+    if (src && !src.disabled) src.click();
+  });
+
   function locateDocked() {
     if (!docked) return;
     thread.scrollTop += docked.getBoundingClientRect().top - thread.getBoundingClientRect().top - 10;
     docked.classList.remove('flash'); void docked.offsetWidth; docked.classList.add('flash');
   }
   // Buttons in the clone act on the source card (same order, minus the expand button)
-  dockBody.addEventListener('click', (e) => {
+  const onDockClick = (e) => {
     const b = e.target.closest('[data-action]');
     if (!b || !docked) return;
     e.stopPropagation();
-    const i = [...dockBody.querySelectorAll('[data-action]')].indexOf(b);
+    const i = [...dockBody.querySelectorAll('[data-action]'), ...dockFoot.querySelectorAll('[data-action]')].indexOf(b);
     const src = srcButtons()[i];
+    b.closest('details.dl-pick')?.removeAttribute('open');
     if (src && !src.disabled) src.click();
-  });
+  };
+  dockBody.addEventListener('click', onDockClick);
+  dockFoot.addEventListener('click', onDockClick);
 
   // ---------- Recognition chip popover ----------
   let popEl = null;
@@ -1118,13 +1272,17 @@
     ask2: () => ask(PROMPTS[2]),
     ask3: () => ask(PROMPTS[3]),
     askTodos: () => ask('今天还有哪些待办？'),
+    // Opens the docked report directly: no new turn, so it works while the agent is busy
+    pin: (b) => { const c = thread.querySelector(`[data-report="${b.dataset.pin}"]`); if (c) openDock(c); },
+    'note-tip': (b) => toast(b.dataset.tip, 'ph-bell-ringing'),
+    'status-go': () => goToAlert(),
     beat4: () => { setClock('17:20'); run((id) => renderEvening(id, true)); },
     todo: (b) => { const t = S.todos.find((x) => x.beat === +b.dataset.beat); if (t?.done) toast(`${t.text} · 已完成`); else ask(PROMPTS[b.dataset.beat]); },
     subscribe: (b) => { S.subscribed = true; b.disabled = true; b.innerHTML = '<i class="ph-bold ph-check"></i>已订阅日终汇总'; toast('已订阅：17:20 自动推送日终汇总'); },
     cockpit: () => toast('已在宿主页面打开 3D 驾驶舱 · 厂区总览', 'ph-cube'),
     dashboard: () => toast('已打开厂务一体化运营看板', 'ph-squares-four'),
     'copy-brief': () => toast('汇报提纲已复制', 'ph-copy'),
-    download: (b) => toast(`已生成 ${b.dataset.file}`, 'ph-download-simple'),
+    download: (b) => { b.closest('details')?.removeAttribute('open'); toast(`已生成 ${b.dataset.file}`, 'ph-download-simple'); },
     mail: () => (S.report.sent ? toast('报表已发送', 'ph-info') : mailConfirm()),
     'mail-send': (b) => mailSend(b),
     'mail-edit': () => toast('正文可在此直接编辑', 'ph-pencil-simple'),
@@ -1154,6 +1312,7 @@
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-action]');
+    document.querySelectorAll('details.dl-pick[open]').forEach((d) => { if (!d.contains(e.target)) d.removeAttribute('open'); });
     if (popEl && !e.target.closest('.popover') && !e.target.closest('[data-action="edit-chip"]')) closePopover();
     if (b) { e.stopPropagation(); (SC().actions?.[b.dataset.action] || ACTIONS[b.dataset.action])?.(b); return; }
     // Clicking anywhere on a result card opens it in the docked panel
@@ -1171,6 +1330,7 @@
     // M (theme) is handled by Agent Studio
     if (e.key === 'Escape') {
       closePopover();
+      if (floats.length) { closeFloat(floats[floats.length - 1].src); return; }
       if (docked) { closeDock(); return; }
       if (!window.AgentStudio?.hasOverlay()) closeChat();
     }
@@ -1188,7 +1348,7 @@
     get S() { return S; },
     get runId() { return runId; },
     $, esc, fmt, sleep, html, guard, setClock, toast, emit, openChat, push, clearPush, scrollTo,
-    addUser, aiMsg, append, typing, stream, steps, receipt, run, kpi, ask, renderChips,
+    addUser, aiMsg, append, typing, stream, steps, receipt, run, kpi, ask, renderChips, resolveAlert,
     lastUser: () => [...thread.querySelectorAll('.msg-user')].pop(),
   };
   Object.entries(window.EEOChatScenarios || {}).forEach(([id, make]) => { SCENARIOS[id] = make(core); });

@@ -42,12 +42,35 @@
     // ==========================================================
     // A stage = one block of the ref's 执行记录, run by a named 数字员工.
     // Lines: '……' suffix = in progress, '✓ ' prefix = result, else note.
+    // Same avatar set as Agent Studio's 数字员工 page; stage-only roles get the same style
+    const EXTRA_AV = { 电气分析师: ['lightning', 'gold'], 空间规划师: ['ruler', 'green'], 资料解析师: ['files', 'purple'], 驾驶舱配置师: ['gauge', 'orange'] };
+    function agentAv(name) {
+      const w = window.AgentStudio?.worker?.(name);
+      const [icon, color] = w ? [w.icon, w.color] : (EXTRA_AV[name] || ['robot', 'cyan']);
+      return `<span class="stg-av" style="--c:var(--${color})" title="${name}" aria-label="${name}"><i class="ph-fill ph-${icon}"></i></span>`;
+    }
+    // A result view inside the same group: an accordion row that starts open
+    function stageView(body, agent, title, inner) {
+      let group = body.lastElementChild;
+      if (!group?.classList.contains('stage-group')) group = append(body, '<div class="stage-group"></div>');
+      const row = group.appendChild(C.html(`<details class="stage is-view" open>
+        <summary>${agentAv(agent)}<span class="stg-title"><span class="stg-who">${agent}：</span>${title}</span><i class="ph-bold ph-caret-down stg-caret"></i></summary>
+        <div class="stg-body stg-view">${inner}</div>
+      </details>`));
+      C.scrollTo(row);
+      return row;
+    }
     async function stage(body, no, title, agent, lines, id) {
       body.querySelectorAll('details.stage.is-done').forEach((d) => (d.open = false));
-      const card = append(body, `<details class="stage is-running" open>
-        <summary><span class="stg-no">${no}</span><span class="stg-title">${title}</span><span class="stg-agent"><i class="ph-fill ph-robot"></i>${agent}</span><span class="stg-state"><i class="ph ph-circle-notch"></i><span>执行中</span></span></summary>
+      // Back-to-back stages share one 执行记录 card; each stage is a sub-row in it
+      let group = body.lastElementChild;
+      if (!group?.classList.contains('stage-group')) group = append(body, '<div class="stage-group"></div>');
+      group.classList.add('is-running');
+      const card = group.appendChild(C.html(`<details class="stage is-running" open>
+        <summary><span class="stg-no">${no}</span>${agentAv(agent)}<span class="stg-title"><span class="stg-who">${agent}：</span>${title}</span><span class="stg-state"><i class="ph ph-circle-notch"></i><span>执行中</span></span><i class="ph-bold ph-caret-down stg-caret"></i></summary>
         <div class="stg-body"></div>
-      </details>`);
+      </details>`));
+      C.scrollTo(card);
       const box = card.querySelector('.stg-body');
       const t0 = performance.now();
       let prev = null;
@@ -55,15 +78,20 @@
         prev?.classList.remove('is-live');
         const ok = raw.startsWith('✓'), proc = /……$/.test(raw);
         const text = ok ? raw.replace(/^✓\s*/, '') : raw;
-        const row = C.html(`<div class="stg-line ${ok ? 'ok' : proc ? 'proc is-live' : ''}"><i class="${ok ? 'ph-bold ph-check' : proc ? 'ph ph-circle-notch' : 'ph-fill ph-dot-outline'}"></i><span>${md(text)}</span></div>`);
-        box.appendChild(row);
+        const skill = !ok && !proc && /Skill/.test(text); // a Skill call gets a document icon
+        const row = C.html(`<div class="stg-line ${ok ? 'ok' : proc ? 'proc is-live' : skill ? 'skill' : ''}"><i class="${ok ? 'ph-bold ph-check' : proc ? 'ph ph-circle-notch' : skill ? 'ph ph-file-text' : 'ph-fill ph-dot-outline'}"></i><span>${md(text)}</span></div>`);
+        // A result takes the place of the in-progress line it answers, instead of stacking under it
+        if (ok && prev?.classList.contains('proc')) { row.classList.add('is-swap'); prev.replaceWith(row); }
+        else box.appendChild(row);
         C.scrollTo(row);
         prev = row;
         await sleep(Math.min(950, 260 + text.length * 10)); guard(id);
       }
       prev?.classList.remove('is-live');
       card.classList.replace('is-running', 'is-done');
-      card.querySelector('.stg-state').innerHTML = `<i class="ph-fill ph-check-circle"></i><span>${lines.length} 条记录 · ${((performance.now() - t0) / 1000).toFixed(1)}s</span>`;
+      card.open = false; // fold once finished; the row stays expandable
+      group.classList.remove('is-running');
+      card.querySelector('.stg-state').innerHTML = '';
       return card;
     }
     // Resolve when `btn` is clicked (human node); stale after reset / switch
@@ -78,11 +106,11 @@
       });
     }
     // Human choice card (radio options) — resolves with the chosen index
-    async function choose(body, { title, opts, button, note = '人工确认后继续执行' }, id) {
+    async function choose(body, { title, opts, button, note = '' }, id) {
       const name = 'ch' + Math.random().toString(36).slice(2, 7);
       const card = append(body, `<div class="card gold choice-card" data-await>
         <div class="card-head">
-          <div><div class="card-kicker"><i class="ph-fill ph-hand-pointing"></i>需要你确认 · 人工节点</div><div class="card-title">${title}</div></div>
+          <div><div class="card-title">${title}</div></div>
           <span class="pill gold">待确认</span>
         </div>
         <div class="card-body"><div class="choice-list">
@@ -90,18 +118,20 @@
             ${o.swatch ? `<span class="choice-sw" style="background:${o.swatch}"></span>` : ''}
             <span class="choice-copy"><b>${o.name}</b><small>${o.desc}</small></span><i class="ph-fill ph-check-circle choice-tick"></i></label>`).join('')}
         </div></div>
-        <div class="card-foot"><button class="btn btn-primary"><i class="ph-bold ph-check"></i>${button}</button><span class="card-note">${note}</span></div>
+        <div class="card-foot"><button class="btn btn-primary"><i class="ph-bold ph-check"></i>${button}</button>${note ? `<span class="card-note">${note}</span>` : ''}</div>
       </div>`);
       card.addEventListener('change', () => card.querySelectorAll('.choice').forEach((l) => l.classList.toggle('is-on', l.querySelector('input').checked)));
       const btn = card.querySelector('.card-foot .btn');
       await waitClick(card, btn, id);
       const i = +card.querySelector('input:checked').value;
-      card.querySelectorAll('input').forEach((x) => (x.disabled = true));
-      btn.disabled = false; btn.classList.add('is-done'); btn.innerHTML = `<i class="ph-bold ph-check"></i>已选择：${opts[i].name}`;
-      const pill = card.querySelector('.pill'); pill.className = 'pill green'; pill.textContent = '已确认';
+      // Once chosen, the card collapses to a short confirmation: a line of text, then the picked option
+      const o = opts[i];
+      card.replaceWith(
+        C.html('<div class="ai-text">您选择了：</div>'),
+        C.html(`<div class="choice-pick"><i class="ph-fill ph-check-circle"></i>${o.swatch ? `<span class="choice-sw" style="background:${o.swatch}"></span>` : ''}<span class="choice-copy"><b>${o.name}</b><small>${o.desc}</small></span></div>`),
+      );
       return i;
     }
-    const recog = (pairs) => `<div class="recog">${pairs.map(([k, v]) => `<span class="rchip static"><span class="rk">${k}</span>${v}</span>`).join('')}</div>`;
     const flow = (nodes, cls = '') => `<div class="aflow ${cls}">${nodes.map((n, i) => `${i ? '<i class="ph-bold ph-caret-right aflow-arrow"></i>' : ''}<div class="aflow-node ${n[2] || ''}"><b>${n[0]}</b>${n[1] ? `<small>${n[1]}</small>` : ''}</div>`).join('')}</div>`;
     const cells = (list) => `<div class="acells">${list.map(([k, v, tone]) => `<div class="acell"><small>${k}</small><b class="${tone || ''}">${v}</b></div>`).join('')}</div>`;
     const talk = (lines) => `<div class="talk">${lines.map((t, i) => `<div><span class="n">${i + 1}</span>${t}</div>`).join('')}</div>`;
@@ -120,10 +150,10 @@
       const body = aiMsg('EEO AI 助手 · 数据中心');
       append(body, `<div class="ai-text">你好，我是数据中心 EEO AI 助手，背后由 <b>6 位数字员工</b>协同：可以基于工程资料新建数字化场景、为机房规划扩容并联动 ETAP 仿真，也会主动发现异常、提前识别设备健康风险。</div>`);
       append(body, `<div class="starters">
-        ${starter('a-build', 'ph-cube-focus', 'purple', '新建数字化场景', 'FDE · 30 分钟交付 10 MW 园区驾驶舱')}
-        ${starter('a-expand', 'ph-arrows-out', 'cyan', '机房扩容评估', '管理者 · R304 新增 240 kW + ETAP')}
-        ${starter('a-incident', 'ph-siren', 'red', '液冷异常诊断', '一线运维 · INC-001 主动发现')}
-        ${starter('a-ups', 'ph-battery-warning', 'gold', 'UPS 电池预警', '运维工程师 · 故障前识别风险')}
+        ${starter('a-build', 'ph-cube-focus', 'purple', '新建数字化场景', '从工程资料生成园区驾驶舱')}
+        ${starter('a-expand', 'ph-arrows-out', 'cyan', '机房扩容评估', '规划新增机柜并仿真供电')}
+        ${starter('a-incident', 'ph-siren', 'red', '液冷异常诊断', '定位流量下降与温升原因')}
+        ${starter('a-ups', 'ph-battery-warning', 'gold', 'UPS 电池预警', '提前识别电池老化风险')}
       </div>`);
     }
     const starter = (act, icon, tone, title, sub) => `<button class="starter t-${tone}" data-action="${act}"><i class="ph-fill ${icon}"></i><span><b>${title}</b><small>${sub}</small></span></button>`;
@@ -182,7 +212,6 @@
         const body = aiMsg('EEO AI 助手', { text: '新建场景 · 驾驶舱', cls: 'purple' });
         await typing(body, 550, id);
         await stream(body, '收到。已识别 **10 MW 园区 · 3 栋建筑**的驾驶舱需求，并读取 3 份工程资料。将由 4 位数字员工分阶段执行，关键节点请你确认：', id);
-        append(body, recog([['规划容量', '10 MW IT'], ['建筑', 'B01 · B02 · B03'], ['B01', 'F1 配电 · F2–F3 AC 机房'], ['风格', '暗色科技 · 半透明卡片'], ['附件', '3 份']]));
         await stage(body, '01', '需求识别与工程资料读取', '资料解析师', [
           '分析园区需求并提取关键基础设施信息……',
           '✓ 10 MW 规划 IT 容量 · B01 计算大楼 · 配电室 · AC 服务器机房',
@@ -208,9 +237,11 @@
         append(body, `<div class="block">
           <div class="block-title"><i class="ph-fill ph-flow-arrow"></i>主供配电路径</div>
           ${flow([['中压电源', 'MV'], ['中压配电', 'MV'], ['变压器 / 低压配电', 'LV'], ['不间断电源', 'UPS'], ['IT 负载', 'IT Load', 'hl']])}
-          <div class="block-title" style="margin-top:10px"><i class="ph-fill ph-tree-structure"></i>模型层级</div>
-          ${flow([['园区'], ['建筑', 'B01 / B02 / B03'], ['楼层'], ['房间'], ['设备']], 'thin')}
           <div class="anote">简化示意，具体连接以电气单线图为准</div>
+        </div>`);
+        append(body, `<div class="block">
+          <div class="block-title"><i class="ph-fill ph-tree-structure"></i>模型层级</div>
+          ${flow([['园区'], ['建筑', 'B01 / B02 / B03'], ['楼层'], ['房间'], ['设备']], 'thin')}
         </div>`);
         await stream(body, '工程数据分析已完成。下一步构建 3D 数字模型，请先选择**展示风格**：', id);
         const st = await choose(body, {
@@ -273,9 +304,7 @@
             <div>
               <div class="card-kicker"><i class="ph-fill ph-monitor"></i>驾驶舱成果 · 交互预览</div>
               <div class="card-title">10 MW 数据中心园区驾驶舱</div>
-              <div class="card-sub">${S.style} · ${S.theme} · 基于工程资料自动构建</div>
             </div>
-            <span class="pill green">已生成</span>
           </div>
           <div class="card-body">
             <div class="kpis">
@@ -332,8 +361,6 @@
         S.beats[1] = true;
         const body = aiMsg('EEO AI 助手', { text: '扩容评估', cls: 'cyan' });
         await typing(body, 500, id);
-        await stream(body, '已识别扩容需求，关键参数如下：', id);
-        append(body, recog([['目标', 'B01 · 3F · R304'], ['新增', '2 排 × 8 台 = 16 台'], ['规格', '42U · 600×1200×2200 mm'], ['单柜', '15 kW · A/B 双路'], ['布局', '冷热通道'], ['新增负荷', '240 kW']]));
         await stage(body, '01', '扩容需求解析', '扩容规划专家', [
           '解析机房扩容需求……',
           '✓ 扩容目标：计算大楼三层 R304 AC 服务器机房',
@@ -349,12 +376,12 @@
           '✓ 新增 16 台机柜，2 排 × 8 台，位置与朝向沿用现有布局',
           '✓ 显示规则：现有机柜灰色，新增机柜绿色',
         ], id);
-        append(body, `<div class="block">
-          <div class="chart-top"><div class="block-title" style="margin:0"><i class="ph-fill ph-grid-four"></i>R304 扩容布局 · 平面示意</div>
-          <div class="chart-legend"><span><i style="background:var(--chart-base)"></i>现有</span><span><i style="background:var(--green)"></i>新增</span></div></div>
-          ${roomSVG()}
-          <div class="anote">空间条件支持新增两排机柜，实际安装空间仍需工程复核</div>
-        </div>`);
+        stageView(body, '空间规划师', 'R304 扩容布局 · 平面示意', `
+          <div class="room-wrap">
+            <div class="chart-legend"><span><i style="background:var(--chart-base)"></i>现有</span><span><i style="background:var(--green)"></i>新增</span></div>
+            ${roomSVG()}
+          </div>
+          <div class="anote">空间条件支持新增两排机柜，实际安装空间仍需工程复核</div>`);
         const v = await choose(body, {
           title: '请选择扩容方案的 3D 展示范围', button: '确认展示视图',
           opts: [
@@ -383,7 +410,6 @@
           </div>
           <div class="card-foot">
             <button class="btn btn-primary" data-action="a-etap"><i class="ph-bold ph-lightning"></i>启动 ETAP 仿真</button>
-            <span class="card-note">调用已有电气仿真工具</span>
           </div>
         </div>`);
         emit('aw6', '已生成 R304 扩容方案：新增 16 台机柜 / 240 kW，待 ETAP 仿真验证', 'cyan');
@@ -392,7 +418,6 @@
     function roomSVG() {
       const W = 320, H = 150, rw = 22, rh = 13, x0 = 58;
       let s = `<svg class="room-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="R304 机房扩容平面示意：现有 4 排灰色，新增 2 排绿色">
-        <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="6" fill="none" style="stroke:var(--border-mid)" stroke-dasharray="4 3"/>
         <text x="12" y="18" font-size="8" font-weight="800" style="fill:var(--text-dim)">R304 · AC 服务器机房</text>`;
       const rows = [[26, false], [52, false], [78, false], [104, false]];
       // existing: 4 rows × 10 on the left/top area; new: 2 rows × 8 on the right
@@ -493,17 +518,16 @@
       const S = C.S;
       S.beats[2] = true; S.alertShown = true;
       if (!proactive) C.setClock('08:00');
-      const body = aiMsg(proactive ? '数字值班工程师 · 12/09 08:00' : '数字值班工程师', { text: '主动异常提醒', cls: 'red' });
+      const body = aiMsg(proactive ? '数字值班工程师 · 12/09 08:00' : '数字值班工程师', { text: proactive ? '自动推送' : '主动异常提醒', cls: 'red' });
       await typing(body, 600, id);
       await stream(body, '监测到 **B01 计算大楼 F2 · R201** 液冷支路流量持续下降，同时 4 台机柜进风温度越限。已将 **7 条关联告警**归并为异常事件 INC-001，并自动创建诊断任务——无需你输入排查指令。', id);
-      append(body, `<div class="card red">
+      append(body, `<div class="card red" data-alert="inc-001">
         <div class="card-head">
           <div>
-            <div class="card-kicker"><i class="ph-fill ph-siren"></i>主动监测 · 异常事件 INC-001</div>
+            <div class="card-kicker"><span class="pill red">高风险</span>异常事件 INC-001</div>
             <div class="card-title">R201 机房液冷与热环境出现关联异常</div>
-            <div class="card-sub">08:00 发现 · 关联告警 7 条 · 要求 10:00 前完成原因排查与影响评估</div>
+            <div class="card-sub">08:00 发现，需在 10:00 前完成原因排查与影响评估。</div>
           </div>
-          <span class="pill red">高风险</span>
         </div>
         <div class="card-body">
           <div class="kpis">
@@ -575,11 +599,10 @@
         append(body, `<div class="card gold">
           <div class="card-head">
             <div>
-              <div class="card-kicker"><i class="ph-fill ph-file-magnifying-glass"></i>初步异常诊断报告 · INC-001</div>
+              <div class="card-kicker"><span class="pill gold">待现场核查</span>初步诊断报告 INC-001</div>
               <div class="card-title">疑似根因：过滤器 FLT-L2-01 堵塞</div>
-              <div class="card-sub">08:30 生成 · 早于 10:00 时限 · 状态：待现场核查</div>
+              <div class="card-sub">08:30 生成，早于 10:00 时限。</div>
             </div>
-            <span class="pill gold">待现场核查</span>
           </div>
           <div class="card-body">
             ${cells([['影响范围', '1 POD / 16 柜'], ['高温告警', '4 台机柜', 'red'], ['IT 业务', '暂未中断', 'green'], ['降频风险', '存在', 'orange']])}
@@ -718,9 +741,9 @@
         S.dispatchOpen = true;
         const body = aiMsg('数字值班工程师', { text: '人工确认', cls: 'cyan' });
         await typing(body, 500, id);
-        append(body, `<div class="card gold">
+        append(body, `<div class="card gold" data-hitl>
           <div class="card-head">
-            <div><div class="card-kicker"><i class="ph-fill ph-hand-pointing"></i>需要你确认 · 人工节点</div><div class="card-title">派发现场核查工单</div></div>
+            <div><div class="card-title">派发现场核查工单</div></div>
             <span class="pill gold">待确认</span>
           </div>
           <div class="card-body">
@@ -762,6 +785,7 @@
       if (!S.diag) { fallback('请先查看 INC-001 的诊断过程并派发现场核查。'); return; }
       run(async (id) => {
         S.fieldDone = true; S.dispatched = true;
+        C.resolveAlert('inc-001');
         C.setClock('09:48');
         const body = aiMsg('数字值班工程师', { text: 'INC-001 · 结论报告', cls: 'cyan' });
         await steps(body, '整理异常分析报告', [
@@ -835,17 +859,16 @@
       const S = C.S;
       S.beats[3] = true; S.upsPushed = true;
       if (!proactive) C.setClock('09:20');
-      const body = aiMsg(proactive ? '预测性维护专家 · 12/09 09:20' : '预测性维护专家', { text: '主动风险提醒', cls: 'gold' });
+      const body = aiMsg(proactive ? '预测性维护专家 · 12/09 09:20' : '预测性维护专家', { text: proactive ? '自动推送' : '主动风险提醒', cls: 'gold' });
       await typing(body, 600, id);
       await stream(body, '巡检期间发现一项**潜在风险**：UPS-B02-07 当前运行正常、无故障告警，但其蓄电池健康状态（SOH）近 6 个月持续下降，存在老化风险，建议开展专项检查。', id);
-      append(body, `<div class="card gold">
+      append(body, `<div class="card gold" data-alert="ups-b02">
         <div class="card-head">
           <div>
-            <div class="card-kicker"><i class="ph-fill ph-battery-warning"></i>设备健康风险 · 预测性维护</div>
+            <div class="card-kicker"><span class="pill gold">建议专项检查</span>设备健康风险</div>
             <div class="card-title">UPS-B02-07 蓄电池老化风险</div>
-            <div class="card-sub">B02 电源中心 · UPS 室 · 当前无故障告警</div>
+            <div class="card-sub">位于 B02 电源中心 UPS 室，当前无故障告警。</div>
           </div>
-          <span class="pill gold">建议专项检查</span>
         </div>
         <div class="card-body">
           <div class="kpis">
@@ -962,9 +985,9 @@
         const body = aiMsg('预测性维护专家', { text: '人工审核', cls: 'cyan' });
         await steps(body, '生成维护工单草案', [['整理风险设备与诊断依据', 'Ontology'], ['匹配检查项目与维护规程', '维护知识库'], ['推荐低负载维护窗口', '负载预测']], id);
         await stream(body, '维护工单草案已生成，请审核。**提交前不会进入维护流程。**', id);
-        append(body, `<div class="card gold">
+        append(body, `<div class="card gold" data-hitl>
           <div class="card-head">
-            <div><div class="card-kicker"><i class="ph-fill ph-hand-pointing"></i>需要你审核 · 人工节点</div><div class="card-title">维护工单草案 · WO-UPS-1209-01</div></div>
+            <div><div class="card-title">维护工单草案 · WO-UPS-1209-01</div></div>
             <span class="pill gold">待审核</span>
           </div>
           <div class="card-body">
@@ -992,6 +1015,7 @@
       if (S.woSubmitted) return;
       run(async (id) => {
         S.woSubmitted = true;
+        C.resolveAlert('ups-b02');
         const card = disableFoot(btn, '已提交');
         setPill(card, 'green', '已提交');
         const body = aiMsg('预测性维护专家');

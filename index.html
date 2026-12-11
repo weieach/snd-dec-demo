@@ -58,7 +58,7 @@
           <span class="chat-mark"><i class="ph-fill ph-sparkle"></i></span>
           <div>
             <div class="chat-title">AI 助手</div>
-            <div class="chat-sub"><span class="dot dot-green"></span><span id="chatAgent">经理助理在线</span> · <span id="demoClock">12/09 08:20</span></div>
+            <button class="chat-status" id="chatStatus" type="button" data-action="status-go" aria-live="polite"><span class="cs-dot"></span><span class="cs-text">空闲</span></button>
           </div>
         </div>
         <div class="chat-tools">
@@ -68,13 +68,7 @@
         </div>
       </header>
 
-      <div class="todo-strip" id="todoStrip" hidden>
-        <div class="todo-strip-head">
-          <span class="kicker">今日待办</span>
-          <span class="todo-progress"><span class="todo-progress-bar"><i id="todoBar"></i></span><b id="todoCount">0/2</b></span>
-        </div>
-        <div class="todo-items" id="todoItems"></div>
-      </div>
+      <div class="pin-strip" id="pinStrip" hidden></div>
 
       <div class="thread" id="thread" aria-live="polite"></div>
 
@@ -95,9 +89,11 @@
     <!-- 停靠面板：点击对话中的成果卡片，在此展开查看（与原卡片实时同步） -->
     <aside class="dock" id="dock" aria-label="卡片展开视图" hidden>
       <header class="dock-head">
+        <span class="dock-mark" id="dockMark" hidden></span>
         <div class="dock-id">
           <div class="dock-kicker" id="dockKicker"></div>
           <div class="dock-title" id="dockTitle"></div>
+          <div class="dock-sub" id="dockSub"></div>
         </div>
         <div class="chat-tools">
           <button class="icon-btn" data-action="dock-locate" title="在对话中定位"><i class="ph ph-crosshair-simple"></i></button>
@@ -105,7 +101,10 @@
         </div>
       </header>
       <div class="dock-body" id="dockBody"></div>
+      <div class="dock-foot" id="dockFoot" hidden></div>
     </aside>
+    <!-- 展开的成果卡片：脱离对话、单独浮于对话左侧（最多两张），与原卡片实时同步 -->
+    <aside class="dock-stack" id="dockStack" aria-label="展开的卡片" hidden></aside>
   </div>
 
 <script src="js/agent-studio.js"></script>
