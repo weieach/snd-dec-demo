@@ -550,16 +550,16 @@ function renderStudio(){
   return `<div class="page studio">
   <div class="studio-grid">
     <aside class="side enter">
-      <!-- 工作区 left column: two panels, each one tap target to its library page (no per-item actions, no 新建 here) -->
+      <!-- 工作区 left column: 数字员工 panel + two one-row panels (Skills, 设备知识图谱), each one tap target to its library page -->
       <div class="side-panel" role="button" tabindex="0" data-act="main" data-arg="workers" aria-label="查看全部数字员工">
-        <div class="side-title"><i class="ph-fill ph-identification-badge"></i>全部数字员工<span class="cnt">${D.workers.length}</span><button class="link side-more" data-act="main" data-arg="workers">查看详情<i class="ph-bold ph-arrow-up-right"></i></button></div>
+        <div class="side-row side-head"><span class="otile t-green side-ic"><i class="ph-fill ph-identification-badge"></i></span><span class="sw-main"><b>全部数字员工</b><small>${D.workers.filter(w=>workerState(w,D).k==='working').length} 位工作中</small></span><span class="cnt">${D.workers.length}</span></div>
         <div class="side-list">${D.workers.map(w=>{const st=workerState(w,D),m=WS[st.k],quiet=st.k==='idle'||st.k==='off';/* idle / off: no dot, caption only on hover */return `<div class="side-w ${ui.highlight===w.id?'hl':''} ${w.enabled?'':'is-off'}"${quiet?` title="${esc(st.act)}"`:''}>${av(w,'sm')}<span class="sw-main"><b>${esc(w.name)}</b>${quiet?'':`<small title="${m.l}"><span class="sw-cdot dot ${m.p?'pulse':''}" style="color:var(--${m.tone})"></span><span>${esc(st.act)}</span></small>`}</span></div>`}).join('')}</div>
       </div>
-      <div class="side-panel" role="button" tabindex="0" data-act="main" data-arg="skills" aria-label="查看 Skills 库">
-        <div class="side-title"><i class="ph-fill ph-puzzle-piece"></i>Skills<span class="cnt">${sk.length}</span><button class="link side-more" data-act="main" data-arg="skills">查看详情<i class="ph-bold ph-arrow-up-right"></i></button></div>
-        <div class="chips side-chips">${shown.map(s=>`<span class="chip" title="${esc(s.desc)}"><i class="ph ph-${s.icon}" style="color:var(--${s.cat==='common'?'cyan':'purple'})"></i>${esc(s.name)}</span>`).join('')}${sk.length>shown.length?`<span class="chip more">+${sk.length-shown.length}</span>`:''}</div>
+      <div class="side-panel solo" role="button" tabindex="0" data-act="main" data-arg="skills" aria-label="查看 Skills 库">
+        <div class="side-row"><span class="otile t-cyan side-ic"><i class="ph-fill ph-puzzle-piece"></i></span><span class="sw-main"><b>Skills</b><small>可搭载给数字员工</small></span><span class="cnt">${sk.length}</span></div>
+      </div>
+      <div class="side-panel solo" role="button" tabindex="0" data-act="main" data-arg="kg" aria-label="查看设备知识图谱">
         <div class="side-row"><span class="kg-rot">${Object.keys(KGS).filter(d=>D.devCount[d]).map((d,k)=>`<span class="kg-rot-i ${k===(ui.kgRot||0)%Math.max(1,Object.keys(KGS).filter(x=>D.devCount[x]).length)?'on':''}">${devImg(d)}</span>`).join('')}</span><span class="sw-main"><b>设备知识图谱</b><small>可挂载给数字员工</small></span><span class="cnt">${nKg}</span></div>
-        <div class="side-row"><span class="otile t-purple" style="width:26px;height:26px;border-radius:8px;font-size:14px"><i class="ph-fill ph-stack"></i></span><span class="sw-main"><b>推荐技能组合</b><small>一键生成数字员工</small></span><span class="cnt">${D.combos.length}</span></div>
       </div>
     </aside>
     <section class="studio-main">${main}</section>

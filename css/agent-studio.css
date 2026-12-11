@@ -167,7 +167,7 @@ textarea {font:inherit;color:var(--text-title)}
 /* unfolded: the header row drops its box and reads as the list's title */
 .as .page.studio {max-width:none;padding-top:20px}
 .as .studio-grid {display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
-.as .side {display:flex;flex-direction:column;gap:12px} /* never cropped; each panel is as tall as its content */
+.as .side {display:flex;flex-direction:column;gap:12px;position:sticky;top:79px;align-self:start} /* stays put under the top bar while the main column scrolls; each panel is as tall as its content */
 /* each left-column panel is one tap target (data-act="main") */
 .as .side-panel {display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:18px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow-panel);backdrop-filter:blur(14px);cursor:pointer;text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:border-color .16s ease,transform .12s ease}
 .as .side-panel:hover {border-color:var(--line-strong)}
@@ -189,6 +189,12 @@ textarea {font:inherit;color:var(--text-title)}
 .as .side-chips {padding:2px 4px 4px}
 /* 设备知识图谱 / 推荐组合 rows in the Skills panel: no side padding, a divider between each row and the content above it */
 .as .side-panel .side-row {padding:10px 0;border:0;border-radius:0;border-top:1px solid var(--line)}
+/* One-row panels (Skills, 设备知识图谱): the row is the whole panel, no divider */
+.as .side-panel.solo {padding:10px 12px}
+.as .side-panel.solo .side-row {border-top:0;padding:2px 0}
+.as .otile.side-ic {width:32px;height:32px;border-radius:9px;font-size:16px;flex:none} /* same size as the 知识图谱 image tile */
+/* 全部数字员工 header: the same row as Skills / 知识图谱, with a divider above the list */
+.as .side-panel .side-row.side-head {border-top:0;padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .as .side-chips .chip {height:24px;font-size:.7rem;padding:0 8px}
 .as .studio-main {min-width:0}
 .as .main-head {display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:2px 0 16px;flex-wrap:wrap}
@@ -401,7 +407,7 @@ textarea {font:inherit;color:var(--text-title)}
 .as .wc-meta .chip {flex:none}
 .as .wc-sub {font-size:.74rem;color:var(--text-secondary);font-weight:700;margin-top:2px} /* "3 项图谱" / "未搭载图谱" under the name */
 .as .kg-thumbs {display:inline-flex}
-.as .kg-rot {position:relative;width:26px;height:26px;border-radius:8px;flex:none;background:var(--img-bg);border:1px solid var(--line);overflow:hidden} /* same size as the 推荐组合 tile */
+.as .kg-rot {position:relative;width:32px;height:32px;border-radius:9px;flex:none;background:var(--img-bg);border:1px solid var(--line);overflow:hidden} /* same size as the Skills tile */
 .as .kg-rot-i {position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .6s ease}
 .as .kg-rot-i.on {opacity:1}
 .as .kg-rot-i img {max-width:82%;max-height:82%;object-fit:contain}
@@ -442,9 +448,11 @@ textarea {font:inherit;color:var(--text-title)}
 .as .toolbar {display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
 .as .sgrid {display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 /* 工作区 pages (任务 / Skills / 数字员工): more air between sections */
-.as .studio-main > .main-head {margin-bottom:28px}
+.as .studio-main > .main-head {margin-bottom:8px}
+/* Sub-page header row (title · view tabs · action) stays pinned under the top bar */
+.as .studio-main > .main-head {position:sticky;top:71px;z-index:30;margin-top:-10px;padding:12px 0 10px;background:var(--topbar-bg);backdrop-filter:blur(16px)}
 .as .studio-main > .combos {margin-bottom:40px}
-.as .studio-main > .sec-head {margin-bottom:16px}
+.as .studio-main > .sec-head {margin-bottom:8px}
 .as .studio-main > .toolbar {margin-bottom:22px}
 .as .scard {display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);transition:transform .3s cubic-bezier(.22,1,.36,1),border-color .2s;min-height:164px}
 .as .scard:hover {transform:translateY(-3px);border-color:var(--line-strong)}
